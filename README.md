@@ -5,3 +5,6 @@ Render: Web Service, Python, plan Free, build `pip install -r requirements.txt`,
 
 ## Acceso de administrador (Periplo Games)
 Configurar la variable de entorno ADMIN_PASSWORD en Render con una contraseña privada de al menos 12 caracteres. Sin esta variable, crear salas queda deshabilitado. Nunca guardar la contraseña en GitHub. El servidor comprueba la contraseña con comparación de tiempo constante y limita los intentos fallidos. Los alumnos entran por código y apodo. El administrador puede bloquear nuevas incorporaciones o cerrar una sala; las puntuaciones pertenecen únicamente a esa sala y no se guardan tras reinicios.
+
+## Periplo Games
+La raíz sirve el catálogo privado con acceso ADMIN_PASSWORD. Palabra Oculta sigue en /palabra y enlaces antiguos ?room=. Los nuevos juegos usan /hub-action y /hub-state, tokens separados, PIN de seis dígitos en fiesta, códigos de sala y control de administrador. Historial y puntuaciones en memoria; exportación JSON para salas nuevas. Torneo personalizado combina pruebas compatibles y conserva puntos. No hay base de datos ni cuentas de alumnos. No almacenar información personal. Las pruebas sociales y de fiesta son voluntarias, sin consumo obligatorio.

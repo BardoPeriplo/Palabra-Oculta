@@ -2,6 +2,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import json, random, secrets, time, threading, unicodedata, re, math, os
+import periplo
 ROOT=Path(__file__).resolve().parent
 BANK=json.loads((ROOT/'palabras.json').read_text(encoding='utf-8'))
 LOCK=threading.RLock(); ROOMS={}; TOKENS={}; HOST=None; PRACTICE={}; S=None
@@ -153,8 +154,13 @@ class Handler(BaseHTTPRequestHandler):
   b=json.dumps(obj,ensure_ascii=False).encode() if isinstance(obj,dict) else obj;self.send_response(status);self.send_header('Content-Type',typ);self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','no-referrer');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b)
  def token(self):return self.headers.get('X-Player-Token','')
  def do_GET(self):
-  path=urlparse(self.path).path
-  if path=='/state':
+  parsed=urlparse(self.path);path=parsed.path
+  if path=='/hub-state':
+   with LOCK:
+    try:out=periplo.state(self.token())
+    except (ValueError,TypeError,KeyError):out={'guest':True}
+   self.send(out)
+  elif path=='/state':
    with LOCK:
     prune();code=TOKENS.get(self.token());out=dict(stage='lobby',joined=False,teacher=False,players=[])
     if code in ROOMS:
@@ -162,14 +168,15 @@ class Handler(BaseHTTPRequestHandler):
      if out.get('teacher'):out['locked']=ROOMS[code]['locked']
    self.send(out)
   elif path=='/health':self.send({'ok':True})
-  elif path in ('/','/estilo.css'):
-   f=ROOT/('index.html' if path=='/' else 'estilo.css');self.send(f.read_bytes(),typ='text/html; charset=utf-8' if path=='/' else 'text/css; charset=utf-8')
+  elif path in ('/','/palabra','/estilo.css'):
+   f=ROOT/('estilo.css' if path=='/estilo.css' else 'index.html' if path=='/palabra' or 'room' in parse_qs(parsed.query) else 'periplo.html')
+   self.send(f.read_bytes(),typ='text/css; charset=utf-8' if path=='/estilo.css' else 'text/html; charset=utf-8')
   else:self.send({'error':'No encontrado'},404)
  def do_POST(self):
-  if self.path!='/action':self.send({'error':'No encontrado'},404);return
+  if self.path not in ('/action','/hub-action'):self.send({'error':'No encontrado'},404);return
   try:
    n=int(self.headers.get('Content-Length','0'));require(0<n<=8192,'Petición inválida.');data=json.loads(self.rfile.read(n));require(isinstance(data,dict),'Petición inválida.')
-   with LOCK:out=dispatch(self.token(),data)
+   with LOCK:out=periplo.action(self.token(),data,check_admin) if self.path=='/hub-action' else dispatch(self.token(),data)
    self.send(out)
   except (ValueError,TypeError,KeyError,AttributeError) as e:self.send({'error':str(e)},400)
 if __name__=='__main__':
