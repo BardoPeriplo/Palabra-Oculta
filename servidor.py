@@ -5,6 +5,17 @@ import json, random, secrets, time, threading, unicodedata, re, math, os
 ROOT=Path(__file__).resolve().parent
 BANK=json.loads((ROOT/'palabras.json').read_text(encoding='utf-8'))
 LOCK=threading.RLock(); ROOMS={}; TOKENS={}; HOST=None; PRACTICE={}; S=None
+ADMIN_PASSWORD=os.environ.get('ADMIN_PASSWORD','')
+ADMIN_FAILURES=[]
+def check_admin(password):
+ require(len(ADMIN_PASSWORD)>=12,'El administrador debe configurar ADMIN_PASSWORD en Render (mínimo 12 caracteres).')
+ now=time.monotonic()
+ ADMIN_FAILURES[:]=[t for t in ADMIN_FAILURES if now-t<60]
+ require(len(ADMIN_FAILURES)<8,'Demasiados intentos. Prueba de nuevo en un minuto.')
+ if not isinstance(password,str) or not secrets.compare_digest(password.encode('utf-8'),ADMIN_PASSWORD.encode('utf-8')):
+  ADMIN_FAILURES.append(now)
+  raise ValueError('Contraseña de administrador incorrecta.')
+ ADMIN_FAILURES.clear()
 def new_state(): return dict(players=[],stage='lobby',turn=0,phase=1,history=[],answers={},pending=None,deadline=0,used=[],result='',cont=False,mode='manual',aiReady=False,rounds=1,seconds=180,guessSeconds=30,threshold=.65,maxClues=10,category='mix',secret=None,choices=[],qualified=False)
 def scale(c,t):
  c=max(0,min(1,c));return round(95*c/t if c<=t else 95+5*(c-t)/(1-t),1)
@@ -112,15 +123,30 @@ def prune():
 def dispatch(token,data):
  op=data.get('op');prune()
  if op=='create':
+  check_admin(data.get('password'))
   require(len(ROOMS)<30,'Servidor ocupado. Inténtalo más tarde.')
   alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
   code=''.join(secrets.choice(alphabet) for _ in range(6))
   while code in ROOMS:code=''.join(secrets.choice(alphabet) for _ in range(6))
-  host=secrets.token_urlsafe(32);ROOMS[code]=dict(state=new_state(),host=host,practice={},last=time.time());TOKENS[host]=code
+  host=secrets.token_urlsafe(32);ROOMS[code]=dict(state=new_state(),host=host,practice={},last=time.time(),locked=False);TOKENS[host]=code
   return dict(token=host,code=code)
  if op=='join':
-  code=str(data.get('code','')).strip().upper();require(code in ROOMS,'Código de sala incorrecto.');bind_room(code);tick();out=act('',data);TOKENS[out['token']]=code;out['code']=code;return out
- code=TOKENS.get(token);require(code in ROOMS,'Entra en una sala primero.');bind_room(code);tick();return act(token,data)
+  code=str(data.get('code','')).strip().upper();require(code in ROOMS,'Código de sala incorrecto.');require(not ROOMS[code]['locked'],'El administrador ha cerrado el acceso a esta sala.');bind_room(code);tick();out=act('',data);TOKENS[out['token']]=code;out['code']=code;return out
+ code=TOKENS.get(token);require(code in ROOMS,'Entra en una sala primero.');bind_room(code);tick()
+ if op in ('lockRoom','closeRoom'):
+  require(token==HOST,'Solo el administrador puede realizar esta acción.')
+  if op=='lockRoom':ROOMS[code]['locked']=not ROOMS[code]['locked']
+  else:
+   del ROOMS[code]
+   for t in list(TOKENS):
+    if TOKENS[t]==code:del TOKENS[t]
+  return {'ok':True}
+ if op=='kick' and token==HOST:
+  kicked=[p['id'] for p in S['players'] if p['name']==data.get('name')]
+  out=act(token,data)
+  for t in kicked:TOKENS.pop(t,None)
+  return out
+ return act(token,data)
 class Handler(BaseHTTPRequestHandler):
  def log_message(self,*a):pass
  def send(self,obj,status=200,typ='application/json; charset=utf-8'):
@@ -133,6 +159,7 @@ class Handler(BaseHTTPRequestHandler):
     prune();code=TOKENS.get(self.token());out=dict(stage='lobby',joined=False,teacher=False,players=[])
     if code in ROOMS:
      bind_room(code);tick();out=view(self.token());out['code']=code
+     if out.get('teacher'):out['locked']=ROOMS[code]['locked']
    self.send(out)
   elif path=='/health':self.send({'ok':True})
   elif path in ('/','/estilo.css'):
