@@ -11,3 +11,6 @@ La raíz sirve el catálogo privado con acceso ADMIN_PASSWORD. Palabra Oculta si
 
 ## Catálogo público
 La portada muestra exclusivamente nombres y descripciones aptas para público general, sin botones de creación, códigos de salas ni clasificaciones. La creación se valida en el servidor. Un formulario permite entrar a cualquier juego, incluido Palabra Oculta; el PIN solo aparece si se necesita. El panel autenticado permite crear Palabra Oculta sin introducir de nuevo la contraseña.
+
+## Avance automático
+Predeterminado para todos los juegos. Palabra Oculta asigna una de las cinco opciones a los 30 s si el jugador no elige; al terminar las pistas/respuestas, muestra el resultado 8 s y avanza automáticamente de fase o turno. Los demás juegos muestran los resultados 8 s; misiones con validación pendiente, 20 s (las no validadas no puntúan). El servidor comprueba los plazos al recibir las consultas periódicas de los navegadores. Se puede seleccionar modo manual al crear/iniciar la partida o adelantar un resultado. Palabra Oculta en modo IA sigue necesitando la pestaña del profesor abierta para calcular los porcentajes; el árbitro manual sigue siendo manual.
