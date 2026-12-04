@@ -94,7 +94,7 @@ def key():return secrets.token_urlsafe(24)
 def now():return time.time()
 def clean(x,n=160):return str(x).strip()[:n]
 def admin(token):return token in ADMINS and ADMINS[token]>now()
-def score(r,p,n):r['players'][p]['points']+=n
+def score(r,p,n):r['players'][p]['points']=round(r['players'][p]['points']+n,1)
 def people(r,alive=False):return [p for p,v in r['players'].items() if not alive or v.get('alive',True)]
 def summary(r):return dict(code=r['code'],game=r['game'],category=r['category'],stage=r['stage'],round=r['round'],players=[dict(name=v['name'],points=v['points']) for v in r['players'].values()])
 def catalog():return [dict(id=k,category=v[0],name=v[1],kind=v[2]) for k,v in CATALOG.items()]
@@ -102,7 +102,7 @@ def prune():
  for t,e in list(ADMINS.items()):
   if e<now():del ADMINS[t]
  for c,r in list(ROOMS.items()):
-  if now()-r['last']>7200:close(r)
+  if now()-r['last']>7200 and not (r.get('kind')=='mission' and r['stage'] in ('play','result')):close(r)
 def close(r):
  ARCHIVE.append(summary(r));del ARCHIVE[:-60]
  for t,c in list(TOKENS.items()):
@@ -121,14 +121,14 @@ def create(data,reserved=None):
  else:plan=[g]
  code=''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
  while code in ROOMS or code in (reserved or {}):code=''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
- host=key();pin=''.join(secrets.choice('0123456789') for _ in range(6)) if c=='fiesta' else ''
- rounds=max(1,min(12,int(data.get('rounds',5))))
+ host=key()
+ rounds=1 if k=='mission' else max(1,min(12,int(data.get('rounds',5))))
  quizcat=data.get('quizCategory','mix');require(quizcat in QUIZ_CATEGORIES,'Categoría no válida.')
  custom=clean(data.get('custom',''),6000).splitlines()
  if any(CATALOG[x][2] in ('quiz','battle','auction') for x in plan):
   needed=rounds if k!='tournament' else sum(CATALOG[x][2] in ('quiz','battle','auction') for x in plan)
   require(len({norm(q[0]) for q in quiz_pool(quizcat,custom)})>=needed,'No hay suficientes preguntas distintas para las rondas elegidas.')
- r=dict(code=code,host=host,game=g,category=c,plan=plan,rounds=rounds if k!='tournament' else len(plan),initialRounds=rounds if k!='tournament' else len(plan),quizCategory=quizcat,decks={},matchDecks={},match=1,players={},stage='lobby',round=0,last=now(),locked=False,pin=pin,seconds=max(15,min(120,int(data.get('seconds',40)))),auto=data.get('auto',True) is not False,resultSeconds=8,custom=[clean(x) for x in custom if x.strip()],result='',deadline=0,sub={},choices=[],question='',private={},votes={},solved={},used=[],current=g)
+ r=dict(code=code,host=host,game=g,category=c,plan=plan,rounds=rounds if k!='tournament' else len(plan),initialRounds=rounds if k!='tournament' else len(plan),quizCategory=quizcat,decks={},matchDecks={},match=1,players={},stage='lobby',round=0,last=now(),locked=False,seconds=max(15,min(120,int(data.get('seconds',40)))),auto=data.get('auto',True) is not False,resultSeconds=8,custom=[clean(x) for x in custom if x.strip()],result='',deadline=0,sub={},choices=[],question='',private={},votes={},solved={},used=[],current=g)
  ROOMS[code]=r;TOKENS[host]=code;return dict(code=code,token=host)
 def reset_phase(r,stage,seconds=None):
  r.update(stage=stage,sub={},deadline=now()+(seconds or r['seconds']),result='')
@@ -136,7 +136,7 @@ def start_round(r):
  r['round']+=1
  if r['round']>r['rounds']:
   r.update(stage='finish',deadline=0,result='Torneo o partida finalizada.',round=r['rounds'],private={},claims=[]);return
- g=r['plan'][(r['round']-1)%len(r['plan'])];k=CATALOG[g][2];r.update(current=g,kind=k,private={},choices=[],question='',sub={},votes={},result='',solved={},used=[],claims=[])
+ g=r['plan'][(r['round']-1)%len(r['plan'])];k=CATALOG[g][2];r.update(current=g,kind=k,private={},choices=[],question='',sub={},votes={},result='',solved={},used=[],claims=[],verified=[],chat=[],decisions=[])
  reset_phase(r,'play')
  i=r['round']-1;ps=people(r)
  custom=r['custom']
@@ -162,10 +162,10 @@ def start_round(r):
   r['private']={p:('Eres el lobo' if p==r['wolf'] else 'Eres aldeano') for p in ps}
   r.update(stage='night',question='Noche: el lobo elige una víctima.',deadline=now()+r['seconds'])
  elif k=='betray':
-  r.update(question='Decide en secreto: cooperar o traicionar. Cooperar da 2 puntos si todos cooperan; traicionar da 3 si hay cooperadores, 0 si todos traicionan. Cooperar frente a una traición da 0.',choices=['Cooperar','Traicionar'])
+  r.update(stage='negotiate',question='Negociad y prometed alianzas. ¿Podéis confiar en los demás? Después decidiréis en secreto.',choices=[],chat=[],deadline=now()+r['seconds'])
  elif k=='mission':
   tasks=PROMPTS[g];r['private']={p:draw(r,'mission:'+g,tasks) for p in ps}
-  r.update(question='Cumple tu misión en la conversación. Marca cumplida o pasa. El organizador valida después.',choices=['Cumplida','Paso'],deadline=now()+max(60,r['seconds']))
+  r.update(question=('Evita pronunciar tu palabra durante la reunión.' if g=='forbidden' else 'Cumple tu misión sin que los demás la descubran.')+' No hay límite de tiempo. Puedes comunicar tu estado; solo el organizador termina la prueba.',choices=['Cumplida','Aún no / paso'],deadline=0,verified=[])
  elif k=='roulette':
   r.update(question=draw(r,g,PROMPTS[g]),active=ps[i%len(ps)],choices=['Hecho','Paso'])
  elif k=='social':
@@ -176,8 +176,7 @@ def start_round(r):
   target=ps[i%len(ps)];r.update(question='Predice la respuesta de '+r['players'][target]['name']+': '+draw(r,g,custom or PROMPTS[g]),target=target)
  else:r['question']=draw(r,g,custom or PROMPTS[g])
 def finish(r,msg):
- delay=20 if r.get('kind')=='mission' and r.get('claims') else r['resultSeconds']
- r.update(stage='result',deadline=now()+delay if r['auto'] else 0,result=msg)
+ r.update(stage='result',deadline=now()+r['resultSeconds'] if r['auto'] and r.get('kind')!='mission' else 0,result=msg)
 def label(r,p):return r['players'].get(p,{}).get('name','?')
 def pub(r,p):return r['players'][p]['public']
 def internal(r,p):return next((t for t,v in r['players'].items() if v['public']==p),None)
@@ -285,20 +284,32 @@ def settle(r):
   for p in hits:score(r,p,2)
   finish(r,'Respuesta de '+label(r,target)+': '+(answer or 'sin respuesta')+'. Aciertos: '+str(len(hits)))
  elif k=='betray':
-  cooperate=sum(v['value']=='0' for v in sub.values());allc=cooperate==len(ps)
-  for p,v in sub.items():score(r,p,2 if allc else 3 if v['value']=='1' and cooperate else 0)
-  finish(r,str(cooperate)+' cooperaron; '+str(sum(v['value']=='1' for v in sub.values()))+' traicionaron.')
+  if stage=='negotiate':
+   reset_phase(r,'play',20);r.update(question='Las promesas no son vinculantes. Elige en secreto: cumplir tu alianza o traicionar.',choices=['Cooperar','Traicionar']);return
+  # Pairwise prisoner's dilemma, normalized by number of other responding players.
+  matrix={('0','0'):3,('0','1'):0,('1','0'):5,('1','1'):1}
+  decisions={p:v['value'] for p,v in sub.items() if v['value'] in ('0','1')}
+  outcome=[]
+  for p in ps:
+   v=decisions.get(p);others=[a for q,a in decisions.items() if q!=p]
+   n=round(sum(matrix[(v,a)] for a in others)/len(others),1) if v is not None and others else 0
+   score(r,p,n);outcome.append(dict(name=label(r,p),choice={'0':'Cooperó','1':'Traicionó'}.get(v,'No respondió'),points=n))
+  r['decisions']=outcome;r['lastBetray']=outcome
+  finish(r,'Decisiones reveladas. Los puntos son la media de tus resultados frente a los demás jugadores que respondieron.')
  elif k=='mission':
-  r['claims']=[p for p,v in sub.items() if v['value']=='0'];finish(r,'Misiones declaradas cumplidas: '+(', '.join(label(r,p) for p in r['claims']) or 'ninguna')+'. El organizador puede validarlas.')
+  r['claims']=[p for p,v in sub.items() if v['value']=='0'];r['verified']=[]
+  finish(r,'La misión ha terminado. El organizador revisa los objetivos y confirma los resultados. No hay cuenta atrás.')
  elif k=='roulette':finish(r,'Reto '+('completado' if any(v['value']=='0' for v in sub.values()) else 'omitido')+'.')
  elif k=='never':
   finish(r,'Me ha pasado: '+str(sum(v['value']=='0' for v in sub.values()))+' · No: '+str(sum(v['value']=='1' for v in sub.values()))+' · Sin respuesta o paso: '+str(len(ps)-sum(v['value'] in ('0','1') for v in sub.values())))
 def tick(r):
- if r['stage'] in ('play','vote','night','lastguess') and r['deadline']<=now():settle(r)
+ if r['stage'] in ('play','vote','night','lastguess','negotiate') and r['deadline'] and r['deadline']<=now():settle(r)
  elif r['stage']=='result' and r['auto'] and r['deadline'] and r['deadline']<=now():start_round(r)
 def submit(r,t,data):
  require(r['stage'] in ('play','vote','night','lastguess') and t in expected(r),'No es tu turno.')
  k=r['kind'];v=clean(data.get('value',''),300);require(v,'Introduce una respuesta.')
+ if k=='mission':
+  require(v in ('0','1'),'Opción no válida.');r['sub'][t]=dict(value=v);return
  if k=='connections':
   words=[norm(x) for x in v.split(',')];require(len(words)==4 and len(set(words))==4,'Selecciona cuatro palabras distintas.')
   match=next((i for i,g in enumerate(r['groups']) if set(words)==set(map(norm,g))),None)
@@ -341,12 +352,16 @@ def action(token,data,check_password,reserved=None):
   require(admin(token),'Acceso de administrador necesario.');r=ROOMS.get(data.get('code'));require(r,'Sala no disponible.');return dict(token=r['host'],code=r['code'])
  if op=='join':
   code=clean(data.get('code'),6).upper();r=ROOMS.get(code);require(r and r['stage']=='lobby' and not r['locked'],'Sala no disponible o cerrada.')
-  require(not r['pin'] or secrets.compare_digest(r['pin'],clean(data.get('pin',''),6)),'PIN incorrecto.')
   require(len(r['players'])<12,'Sala llena.');name=clean(data.get('name',''),40)
   require(name and norm(name) not in [norm(x['name']) for x in r['players'].values()],'Elige otro apodo.')
   t=key();TOKENS[t]=code;r['players'][t]=dict(name=name,points=0,alive=True,public=secrets.token_hex(8));return dict(token=t,code=code)
  r=room(token)
  if op=='submit':require(token in r['players'],'Solo jugadores.');submit(r,token,data)
+ elif op=='negotiate':
+  require(token in r['players'] and r.get('kind')=='betray' and r['stage']=='negotiate','No se puede negociar ahora.')
+  message=clean(data.get('message',''),160);require(message,'Escribe una propuesta.')
+  require(sum(x['player']==token for x in r['chat'])<4,'Máximo cuatro propuestas por ronda.')
+  r['chat'].append(dict(player=token,text=message))
  else:
   require(ishost(r,token),'Solo el administrador.')
   if op=='start':
@@ -354,16 +369,22 @@ def action(token,data,check_password,reserved=None):
    require(len(r['players'])>=minimum,'Se necesitan '+str(minimum)+' jugadores.');start_round(r)
   elif op=='replay':
    require(r['stage']=='finish','Termina la partida antes de repetir.');ARCHIVE.append(summary(r));del ARCHIVE[:-60]
-   r.update(stage='lobby',round=0,rounds=r['initialRounds'],match=r['match']+1,matchDecks={},deadline=0,question='',result='',private={},sub={},votes={},solved={},used=[],claims=[],choices=[],kind=None,current=r['game'],locked=False)
+   r.update(stage='lobby',round=0,rounds=r['initialRounds'],match=r['match']+1,matchDecks={},deadline=0,question='',result='',private={},sub={},votes={},solved={},used=[],claims=[],verified=[],chat=[],decisions=[],lastBetray=[],choices=[],kind=None,current=r['game'],locked=False)
    for v in r['players'].values():v.update(points=0,alive=True)
-  elif op=='next':require(r['stage']=='result' and data.get('round',r['round'])==r['round'],'La ronda ya ha cambiado o aún no ha terminado.');start_round(r)
-  elif op=='force':require(r['stage'] in ('play','vote','night','lastguess'),'No hay fase activa.');settle(r)
+  elif op=='next':
+   require(r['stage']=='result' and data.get('round',r['round'])==r['round'],'La ronda ya ha cambiado o aún no ha terminado.')
+   if r.get('kind')=='mission':
+    for p in r['verified']:score(r,p,2)
+   start_round(r)
+  elif op=='force':require(r['stage'] in ('play','vote','night','lastguess','negotiate'),'No hay fase activa.');settle(r)
   elif op=='lock':r['locked']=not r['locked']
   elif op=='close':close(r)
   elif op=='kick':
    require(r['stage']=='lobby','Solo en sala de espera.');p=internal(r,data.get('player'));require(p in r['players'],'Jugador no válido.');del r['players'][p];TOKENS.pop(p,None)
   elif op=='validate':
-   require(r['stage']=='result' and r.get('kind')=='mission','No disponible.');p=internal(r,data.get('player'));require(p in r.get('claims',[]),'Misión no declarada.');r['claims'].remove(p);score(r,p,2)
+   require(r['stage']=='result' and r.get('kind')=='mission','No disponible.');p=internal(r,data.get('player'));require(p in r['players'],'Jugador no válido.')
+   if p in r['verified']:r['verified'].remove(p)
+   else:r['verified'].append(p)
   else:raise ValueError('Acción no válida.')
  return {'ok':True}
 def state(token):
@@ -371,13 +392,20 @@ def state(token):
  if admin(token):return dict(admin=True,catalog=catalog(),rooms=[summary(r) for r in ROOMS.values()],archive=ARCHIVE)
  if token not in TOKENS:return {'guest':True}
  r=room(token);host=ishost(r,token);k=r.get('kind');stage=r['stage'];player=token in r['players']
- out=summary(r);out.update(host=host,player=player,match=r['match'],auto=r['auto'],current=CATALOG[r['current']][1],kind=k,question=r['question'],deadline=r['deadline'],result=r['result'],total=r['rounds'],answered=token in r['sub'],responseCount=len(r['sub']),eligible=player and stage in ('play','vote','night','lastguess') and token in expected(r) and (k!='connections' or len(r['solved'].get(token,[]))<4),me=label(r,token) if player else '',private=r['private'].get(token,''),options=options(r,token) if player and stage in ('play','vote','night','lastguess') and token in expected(r) else [],serverTime=now())
+ out=summary(r);out.update(host=host,player=player,match=r['match'],auto=r['auto'],current=CATALOG[r['current']][1],kind=k,question=r['question'],deadline=r['deadline'],result=r['result'],total=r['rounds'],answered=token in r['sub'] and k!='mission',responseCount=len(r['sub']),eligible=player and stage in ('play','vote','night','lastguess') and token in expected(r) and (k!='connections' or len(r['solved'].get(token,[]))<4),me=label(r,token) if player else '',private=r['private'].get(token,''),options=options(r,token) if player and stage in ('play','vote','night','lastguess') and token in expected(r) else [],serverTime=now())
  if k=='impostor' and stage in ('play','vote','lastguess','result'):
   out['clues']=[dict(name=label(r,p),text=v) for p,v in r['texts'].items()]
   if stage=='play':out['active']=label(r,r['active'])
  if k=='bomb' and stage=='play':out.update(active=label(r,r['active']),used=r['used'])
  if k=='connections':out['solved']=len(r['solved'].get(token,[]));out['completedCount']=len(r.get('completed',[]))
  if k=='wolf':out['alive']=[label(r,p) for p in people(r,True)]
+ if k=='mission':
+  out['missionStatus']=r['sub'].get(token,{}).get('value','')
+ if k=='betray':
+  out['chat']=[dict(name=label(r,x['player']),text=x['text']) for x in r['chat']]
+  out['canNegotiate']=player and stage=='negotiate' and sum(x['player']==token for x in r['chat'])<4
+  if stage=='result':out['decisions']=r['decisions']
+  if stage=='negotiate':out['previousDecisions']=r.get('lastBetray',[])
  if host:
-  out.update(pin=r['pin'],locked=r['locked'],playerIds=[dict(id=pub(r,p),name=label(r,p)) for p in people(r)],claims=[dict(id=pub(r,p),name=label(r,p),mission=r['private'].get(p,'')) for p in r.get('claims',[]) if stage=='result'])
+  out.update(locked=r['locked'],playerIds=[dict(id=pub(r,p),name=label(r,p)) for p in people(r)],claims=[dict(id=pub(r,p),name=label(r,p),mission=r['private'].get(p,''),claimed=p in r.get('claims',[]),verified=p in r.get('verified',[])) for p in people(r) if stage=='result' and k=='mission'])
  return out
