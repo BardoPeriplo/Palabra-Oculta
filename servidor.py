@@ -8,6 +8,7 @@ BANK=json.loads((ROOT/'palabras.json').read_text(encoding='utf-8'))
 LOCK=threading.RLock(); ROOMS={}; TOKENS={}; HOST=None; PRACTICE={}; S=None
 ADMIN_PASSWORD=os.environ.get('ADMIN_PASSWORD','')
 ADMIN_FAILURES=[]
+GLOBAL_WORDS=[]
 def check_admin(password):
  require(len(ADMIN_PASSWORD)>=12,'El administrador debe configurar ADMIN_PASSWORD en Render (mínimo 12 caracteres).')
  now=time.monotonic()
@@ -29,13 +30,16 @@ def prepare():
   S.update(stage='finish',secret=None,choices=[],deadline=0,pending=None); return
  rawpool=sum(BANK.values(),[]) if S['category']=='mix' else BANK[S['category']]
  pool=list({norm(w):w for w in rawpool}.values())
- seen={norm(w) for w in S['offered']};fresh=[w for w in pool if norm(w) not in seen]
- if len(fresh)>=5:choices=random.sample(fresh,5)
- else:
-  choices=fresh[:];keys={norm(w) for w in pool};S['offered']=[w for w in S['offered'] if norm(w) not in keys]
-  # Finish the old deck; refill without repeating a word on this selection screen.
-  choices+=random.sample([w for w in pool if w not in choices],5-len(choices));random.shuffle(choices)
- S['offered'].extend(choices)
+ choices=[]
+ for _ in range(5):
+  avail=[w for w in pool if w not in choices];seen={norm(w) for w in S['offered']};shared=set(GLOBAL_WORDS)
+  fresh=[w for w in avail if norm(w) not in seen and norm(w) not in shared]
+  if not fresh:fresh=[w for w in avail if norm(w) not in shared]
+  if not fresh:
+   keys={norm(w) for w in avail};GLOBAL_WORDS[:]=[w for w in GLOBAL_WORDS if w not in keys]
+   fresh=[w for w in avail if norm(w) not in seen] or avail
+  word=random.choice(fresh);choices.append(word);GLOBAL_WORDS.append(norm(word));S['offered'].append(word)
+ del S['offered'][:-3000]
  S.update(stage='select',phase=1,secret=None,choices=choices,history=[],answers={},pending=None,deadline=time.time()+S['selectSeconds'] if S['auto'] else 0,result='',cont=False,qualified=False)
 def start_phase(): S.update(stage='clue',deadline=time.time()+S['seconds'],answers={},pending=None,qualified=False,result='')
 def guess(qualified): S.update(stage='guess',deadline=time.time()+S['guessSeconds'],qualified=qualified,pending=None,answers={})

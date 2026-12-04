@@ -1,6 +1,6 @@
 import time, secrets, random, re, unicodedata
 # All state is volatile; the caller holds the main server lock.
-ADMINS={}; ROOMS={}; TOKENS={}; ARCHIVE=[]
+ADMINS={}; ROOMS={}; TOKENS={}; ARCHIVE=[]; GLOBAL_DECKS={}
 CATALOG={
 'quiz':('aula','Gran concurso','quiz'),
 'battle':('aula','Batalla de conocimientos','battle'),
@@ -50,24 +50,35 @@ def draw(r,k,pool,identity=lambda x:repr(x)):
  require(bool(pool),'No hay contenido disponible para esta categoría.')
  used=r['decks'].setdefault(k,[])
  seen=r.setdefault('matchDecks',{}).setdefault(k,[])
- fresh=[x for x in pool if identity(x) not in used and identity(x) not in seen]
+ shared=GLOBAL_DECKS.setdefault(k,[])
+ pool=list({identity(x):x for x in pool}.values())
+ available=[x for x in pool if identity(x) not in seen]
+ if not available:
+  require(k!='quiz','No quedan preguntas distintas en esta partida.')
+  seen.clear();available=pool
+ fresh=[x for x in available if identity(x) not in shared and identity(x) not in used]
+ if not fresh:fresh=[x for x in available if identity(x) not in shared]
  if not fresh:
-  # Exhaust the current cycle before repeating. Preserve per-match exclusions for quizzes.
-  last=used[-1] if used else None
-  used.clear()
-  fresh=[x for x in pool if identity(x) not in seen]
-  if not fresh:
-   require(k!='quiz','No quedan preguntas distintas en esta partida.')
-   seen.clear();fresh=[x for x in pool if identity(x)!=last] or list(pool)
- item=random.choice(fresh);used.append(identity(item));seen.append(identity(item));return item
+  keys={identity(x) for x in available};last=shared[-1] if shared else None
+  shared[:]=[x for x in shared if x not in keys]
+  fresh=[x for x in available if identity(x) not in used and identity(x)!=last] or [x for x in available if identity(x)!=last] or available
+ last_local=used[-1] if used else None
+ fresh=[x for x in fresh if identity(x)!=last_local] or fresh
+ item=random.choice(fresh);ident=identity(item)
+ used.append(ident);seen.append(ident);shared.append(ident)
+ del used[:-3000];del shared[:-6000]
+ return item
+ESCAPE_GENERATED=[(f'Calcula {a} × {b} + {c}. Introduce el código.',str(a*b+c)) for a in range(3,18) for b in range(2,12) for c in (3,7,11)]
 ESCAPE=[('Candado 1: 7 × 8 + 4. Introduce el código.','60'),('Candado 2: la mitad de 144.','72'),('Candado 3: un circuito tiene 12 V y 3 Ω. ¿Cuántos amperios?','4'),('Candado 4: convierte 1010 binario a decimal.','10'),('Candado 5: 3 resistencias en serie de 10 Ω. ¿Total?','30'),('Candado 6: 2 elevado a 8.','256')]
 SETS=[
 [['perro','gato','conejo','hámster'],['rojo','azul','verde','amarillo'],['teclado','ratón','monitor','impresora'],['manzana','pera','uva','naranja']],
 [['voltio','amperio','ohmio','vatio'],['lunes','martes','jueves','viernes'],['tenis','fútbol','baloncesto','natación'],['violín','piano','guitarra','flauta']],
 [['CPU','RAM','SSD','GPU'],['Madrid','Vigo','Lugo','Sevilla'],['primavera','verano','otoño','invierno'],['salmón','atún','merluza','sardina']]]
 EXTRA_GROUPS=[["lunes","martes","miércoles","jueves"],["enero","febrero","marzo","abril"],["oro","plata","cobre","hierro"],["roble","pino","abeto","olivo"],["coche","autobús","avión","barco"],["cuchara","tenedor","cuchillo","cucharón"],["camisa","pantalón","abrigo","falda"],["triángulo","cuadrado","círculo","rombo"],["café","té","infusión","cacao"],["correr","saltar","nadar","caminar"],["martillo","alicate","sierra","llave"],["rosa","tulipán","margarita","clavel"],["león","tigre","leopardo","jaguar"],["África","Asia","Europa","Oceanía"],["fresa","frambuesa","arándano","mora"],["silla","mesa","sofá","armario"],["codo","rodilla","tobillo","muñeca"],["rojo","azul","verde","amarillo"],["USB","HDMI","VGA","SATA"],["novela","poema","cuento","ensayo"],["abeja","hormiga","mosca","mariposa"],["carpeta","archivo","directorio","documento"]]
+EXTRA_GROUPS+=[["mercurio","venus","marte","júpiter"],["centímetro","metro","kilómetro","milímetro"],["queso","yogur","leche","mantequilla"],["trigo","avena","cebada","centeno"],["pulgón","grillo","escarabajo","libélula"],["granito","mármol","pizarra","basalto"],["clarinete","oboe","fagot","saxofón"],["trompeta","trombón","tuba","corneta"],["cama","colchón","almohada","sábana"],["llave inglesa","destornillador","taladro","lima"],["cebolla","ajo","puerro","chalota"],["garbanzo","lenteja","alubia","guisante"],["mandarina","limón","pomelo","lima cítrica"],["tiburón","raya","pez espada","bacalao"],["delfín","ballena","orca","cachalote"],["pato","cisne","ganso","oca"],["Portugal","Francia","Italia","Alemania"],["Japón","China","India","Vietnam"],["Argentina","Chile","Perú","Brasil"],["Linux","Windows","Android","macOS"],["Writer","Calc","Impress","Base"],["HTTP","DNS","SMTP","FTP"],["diodo","transistor","resistencia","condensador"],["pila","alternador","generador","batería"],["brújula","termómetro","barómetro","anemómetro"],["cobre","plástico","madera","vidrio"],["cuaderno","lápiz","goma","sacapuntas"],["guitarra","arpa","laúd","mandolina"],["natación","waterpolo","surf","piragüismo"],["ajedrez","damas","parchís","dominó"],["béisbol","críquet","sóftbol","hockey"],["camello","llama","alpaca","dromedario"]]
 WORDS=[('playa','piscina'),('ordenador','tableta'),('perro','lobo'),('pizza','empanada'),('tren','metro'),('cine','teatro'),('montaña','colina'),('móvil','reloj'),('guitarra','bajo'),('bosque','selva')]
 WORDS+=[["reloj","cronómetro"],["hospital","farmacia"],["avión","helicóptero"],["tortuga","caracol"],["café","té"],["invierno","otoño"],["piano","teclado"],["ratón","touchpad"],["bicicleta","patinete"],["tiburón","delfín"],["manzana","pera"],["camisa","camiseta"],["biblioteca","librería"],["estrella","planeta"],["río","lago"],["luna","sol"],["camello","dromedario"],["búho","águila"],["fútbol","balonmano"],["tenis","pádel"],["pan","tostada"],["helado","yogur"],["pincel","rotulador"],["puerta","ventana"],["cohete","satélite"],["médico","enfermero"],["gafas","lentillas"],["estufa","radiador"],["zapato","bota"],["cuchillo","tijeras"],["teatro","circo"],["película","serie"],["balcón","terraza"],["acuario","pecera"],["sofá","sillón"],["lavadora","lavavajillas"],["lápiz","bolígrafo"],["fuego","humo"],["lluvia","nieve"],["queso","mantequilla"],["abeja","avispa"],["limón","lima"],["castillo","palacio"],["ascensor","escalera"],["carretera","autopista"],["volcán","montaña"],["cámara","prismáticos"],["mochila","maleta"],["biblioteca","museo"],["espejo","cristal"]]
+WORDS+=[["taza","vaso"],["naranja","mandarina"],["caballo","burro"],["ratón","hámster"],["lámpara","linterna"],["cascada","fuente"],["esquí","snowboard"],["baloncesto","voleibol"],["camión","furgoneta"],["reina","princesa"],["tiza","rotulador"],["miel","mermelada"],["caracol","babosa"],["colchón","almohada"],["radio","altavoz"],["cuerda","cadena"],["martillo","mazo"],["gorro","sombrero"],["café","chocolate"],["pastel","galleta"],["sopa","caldo"],["gaviota","paloma"],["pato","cisne"],["moto","ciclomotor"],["libro","revista"],["pelota","balón"],["trompeta","saxofón"],["violín","viola"],["cactus","suculenta"],["arena","grava"],["túnel","puente"],["cajón","armario"],["camisa","sudadera"],["escalera","rampa"],["pincel","brocha"],["tenedor","cuchara"],["mapa","plano"],["brújula","GPS"],["tren","tranvía"],["bufanda","pañuelo"]]
 BOMBS=[('Animales','perro gato león tigre elefante jirafa mono caballo vaca oveja cabra cerdo conejo ratón lobo zorro oso cebra rinoceronte hipopótamo delfín ballena tiburón pulpo calamar águila búho pato gallina paloma serpiente tortuga cocodrilo rana pingüino'),('Frutas','manzana pera uva naranja plátano banana fresa kiwi sandía melón mango papaya cereza melocotón ciruela limón mandarina piña coco higo granada arándano frambuesa albaricoque'),('Informática','cpu ram gpu ssd teclado ratón monitor impresora router switch cable fuente placa procesador memoria ventilador disco usb ethernet wifi linux windows navegador'),('Deportes','fútbol tenis baloncesto natación atletismo voleibol balonmano rugby ciclismo boxeo golf pádel hockey béisbol esgrima remo surf esquí ajedrez')]
 BOMBS+=[
 ('Colores','rojo azul verde amarillo naranja violeta morado rosa negro blanco gris marron turquesa beige granate ocre lila cian magenta coral plata dorado celeste indigo'),
@@ -76,6 +87,15 @@ BOMBS+=[
 ('Materiales','madera hierro acero cobre aluminio vidrio plastico papel carton lana algodon seda cuero goma caucho piedra granito marmol ceramica oro plata zinc estaño'),
 ('Instrumentos musicales','piano guitarra violin viola violonchelo contrabajo flauta trompeta trombon saxofon clarinete oboe fagot tambor bateria maracas pandereta arpa acordeon organo xilofono'),
 ('Profesiones','profesor medico enfermero abogado arquitecto ingeniero mecanico electricista carpintero fontanero cocinero bombero policia piloto periodista escritor pintor conductor jardinero panadero pescador agricultor veterinario fotografo')]
+BOMBS+=[
+('Verduras y hortalizas','patata zanahoria cebolla ajo puerro tomate pimiento pepino calabaza calabacin berenjena lechuga espinaca acelga brocoli coliflor repollo apio nabo rabano remolacha alcachofa esparrago'),
+('Muebles','silla mesa sofa sillon cama armario estanteria escritorio mesilla comoda taburete banco vitrina aparador perchero libreria zapatero cabecero'),
+('Prendas de vestir','camisa camiseta pantalon falda vestido abrigo chaqueta jersey sudadera bufanda gorro guante calcetin zapato bota corbata cinturon chaleco pijama bañador traje'),
+('Transportes','coche autobus tren metro tranvia avion helicoptero barco lancha bicicleta moto patinete camion furgoneta taxi tractor canoa piragua velero submarino'),
+('Aves','aguila halcon buho lechuza paloma gorrion canario golondrina gaviota pato cisne ganso gallina pavo avestruz emu cuervo urraca loro flamenco garza cigueña'),
+('Herramientas','martillo alicate destornillador taladro sierra serrucho lima tenaza llave mazo cincel formon nivel regla metro escuadra cutter tijera torno cepillo'),
+('Objetos de cocina','cuchara tenedor cuchillo cucharon olla sarten cazuela plato vaso taza bol colador rallador espatula batidora tostadora horno microondas nevera embudo'),
+('Acciones deportivas','correr saltar nadar lanzar chutar pasar rematar regatear bloquear esquivar botar frenar acelerar girar pedalear remar patinar escalar marchar estirar')]
 PROMPTS={
 'author':['Inventad una excusa para llegar tarde.','Describe tu superpoder inútil.','¿Qué llevarías a una isla desierta?','Escribe un titular de periódico absurdo.'],
 'absurd':['¿Qué no debería decir un piloto antes de despegar?','Inventa un nombre para un restaurante terrible.','¿Qué objeto sería el peor regalo de cumpleaños?','Escribe el lema de un villano incompetente.'],
@@ -87,6 +107,7 @@ PROMPTS={
 'roulette':['Cuenta una anécdota graciosa, si te apetece.','Imita un sonido de animal.','Inventa una palabra y su definición.','Describe una película sin mencionar su título.','Haz un dibujo imaginario y que alguien lo adivine.'],
 'mission':['Consigue que alguien diga «exactamente».','Haz que alguien mencione un animal.','Consigue que alguien diga un color.','Logra que alguien te pregunte la hora.','Introduce discretamente un refrán en la conversación.'],
 'forbidden':['literalmente','vale','entonces','bueno','claro','pero','exactamente','ahora','cosa','sí','no','también']}
+for _k,_items in {"likely":["¿Quién se perdería usando el GPS?","¿Quién organizaría mejor una excursión?","¿Quién ganaría un concurso de improvisación?","¿Quién adoptaría un perro que acaba de conocer?","¿Quién haría amigos en un viaje?","¿Quién olvidaría dónde dejó las llaves?","¿Quién sería mejor detective?","¿Quién construiría el mejor refugio en una isla?","¿Quién aprendería antes una canción?","¿Quién inventaría un negocio original?","¿Quién sería el primero en bailar?","¿Quién prepararía la mejor cena sorpresa?","¿Quién ganaría un concurso de preguntas?","¿Quién llevaría más equipaje del necesario?","¿Quién resolvería antes un escape room?","¿Quién se dormiría viendo una película?","¿Quién daría el mejor discurso?","¿Quién haría la mejor imitación?","¿Quién tendría más paciencia con un rompecabezas?","¿Quién cantaría en un karaoke?","¿Quién ganaría una competición de chistes?","¿Quién inventaría la solución más creativa?","¿Quién sería mejor guía turístico?","¿Quién coleccionaría objetos extraños?","¿Quién escribiría un libro?","¿Quién recordaría todos los cumpleaños?","¿Quién sería mejor presentador de televisión?","¿Quién improvisaría una comida con tres ingredientes?","¿Quién sería más puntual?","¿Quién montaría antes un mueble sin instrucciones?","¿Quién convencería al grupo de cambiar de plan?","¿Quién ganaría una partida de estrategia?","¿Quién haría las fotos más originales?","¿Quién terminaría un puzle de mil piezas?","¿Quién hablaría con un animal como si le entendiera?","¿Quién descubriría antes una pista oculta?"],"never":["Nunca he buscado las gafas mientras las llevaba puestas.","Nunca he abierto la nevera y olvidado qué buscaba.","Nunca he puesto la alarma para el día equivocado.","Nunca he montado algo sin leer las instrucciones.","Nunca he visto una película dos veces el mismo día.","Nunca he saludado a alguien pensando que era otra persona.","Nunca he tropezado sin ningún obstáculo.","Nunca he llevado una camiseta del revés por despiste.","Nunca he olvidado dónde había aparcado.","Nunca he perdido una partida por celebrar antes de tiempo.","Nunca he aprendido una frase en otro idioma por una película.","Nunca he hablado con un objeto que no funcionaba.","Nunca he preparado una receta sin medir ingredientes.","Nunca he olvidado por qué entré en una habitación.","Nunca he confundido dos palabras parecidas.","Nunca he confundido el mando con el móvil.","Nunca he dejado un puzle sin terminar.","Nunca he cantado en la ducha.","Nunca he escrito una lista y olvidado llevarla.","Nunca he contado el mismo chiste dos veces al mismo grupo.","Nunca he olvidado una contraseña recién creada.","Nunca he buscado el móvil mientras lo tenía en la mano.","Nunca he equivocado de puerta.","Nunca he inventado una palabra por error.","Nunca he reído en un momento de silencio.","Nunca he hecho una foto sin querer.","Nunca he olvidado cómo se llamaba una película.","Nunca he intentado abrir una puerta tirando en vez de empujando.","Nunca he llevado calcetines distintos sin querer.","Nunca he confundido el día de la semana."],"rank":["Vota a quien destaque contando historias.","Vota a quien destaque cocinando con lo que hay.","Vota a quien destaque organizando rutas.","Vota a quien destaque explicando juegos.","Vota a quien destaque resolviendo acertijos.","Vota a quien destaque trabajando en equipo.","Vota a quien destaque inventando películas.","Vota a quien destaque recordando detalles.","Vota a quien destaque decorando habitaciones.","Vota a quien destaque haciendo imitaciones.","Vota a quien destaque negociando tratos.","Vota a quien destaque haciendo presentaciones.","Vota a quien destaque eligiendo música.","Vota a quien destaque diseñando juegos.","Vota a quien destaque inventando historias.","Vota a quien destaque organizando picnics.","Vota a quien destaque orientándose en ciudades.","Vota a quien destaque dibujando de memoria.","Vota a quien destaque preparando sorpresas.","Vota a quien destaque resolviendo problemas bajo presión."],"friends":["¿Playa o montaña?","¿Qué mascota elegirías?","¿Qué estación prefieres?","¿Qué ciudad visitarías?","¿Dulce o salado?","¿Qué deporte aprenderías?","¿Qué instrumento tocarías?","¿Qué película volverías a ver?","¿Qué objeto llevarías de viaje?","¿Qué color elegirías para tu habitación?","¿Qué fruta elegirías para un batido?","¿Café o té?","¿Qué música prefieres?","¿Qué personaje de ficción elegirías como compañero?","¿Qué afición probarías un mes?","¿Qué invento crearías?","¿Madrugar o trasnochar?","¿Qué plato prepararías para compartir?","¿Qué animal llevarías a una aventura?","¿Qué lugar elegirías para vacaciones tranquilas?"],"author":["Inventa el peor nombre para una mascota.","Escribe un mensaje dentro de una botella.","Inventa una excusa para no recoger la habitación.","Describe un robot inútil.","Inventa un eslogan para vender una piedra.","¿Qué dirías a un pingüino parlante?","Escribe una frase para una película de aventuras.","Inventa un nombre de superhéroe basado en un objeto cotidiano.","¿Qué norma absurda pondrías en una ciudad imaginaria?","Escribe el título de tu autobiografía ficticia.","Inventa una contraseña graciosa para un castillo ficticio.","¿Qué llevaría un astronauta despistado al espacio?","Inventa un anuncio para un paraguas mágico.","Describe tu restaurante imaginario.","Inventa una celebración mundial.","Escribe un aviso para una puerta misteriosa.","Inventa una profesión del futuro.","Describe un invento imposible.","¿Qué dirías a un extraterrestre amistoso?","Inventa un lema para un equipo de exploradores."],"absurd":["¿Qué diría una tostadora parlante?","Inventa un deporte con calcetines.","¿Qué diría un gato en una entrevista de trabajo?","Inventa una asignatura absurda.","¿Cuál sería la peor función de un móvil?","Inventa un menú para gigantes.","¿Qué consejo daría un pez a un ciclista?","Inventa un nombre para una banda de patos.","¿Qué objeto sería el peor compañero de aventuras?","Inventa un premio que nadie querría ganar.","¿Qué diría un árbol parlante?","Inventa un anuncio para una almohada mágica.","¿Cuál sería la peor contraseña de un villano ficticio?","Inventa una palabra para un lunes lluvioso.","¿Qué objeto no debería aparecer en un concurso de cocina?","Inventa una excusa para un robot impuntual.","¿Cuál sería el peor nombre para una nave espacial?","Inventa un final inesperado para un cuento.","¿Qué le diría una montaña a un ascensor?","Inventa una competición para tortugas impacientes."],"trial":["Defiende a una tostadora acusada de quemar el desayuno.","Defiende a un gato acusado de ocupar todos los sillones.","Defiende a un pingüino acusado de robar una bufanda.","Defiende a un reloj acusado de llegar tarde.","Defiende a una nube acusada de estropear un picnic.","Defiende a un mago acusado de perder su sombrero.","Defiende a un robot acusado de ordenar demasiado.","Defiende a un loro acusado de copiar discursos.","Defiende a un fantasma acusado de hacer ruido.","Defiende a una bicicleta acusada de no subir una cuesta.","Defiende a un dragón acusado de tostar demasiado el pan.","Defiende a un detective acusado de esconder las pistas.","Defiende a un árbol acusado de perder sus hojas.","Defiende a un espejo acusado de copiar a todo el mundo.","Defiende a un astronauta acusado de olvidar su merienda."],"roulette":["Dibuja un animal en el aire.","Describe una fruta sin nombrarla.","Inventa un eslogan para un equipo imaginario.","Di tres cosas que llevarías a Marte.","Cuenta un chiste apto para todos.","Describe una profesión sin nombrarla.","Inventa un saludo extraterrestre.","Imita un instrumento musical.","Di tres palabras que empiecen por M.","Inventa un personaje de cuento.","Describe una canción sin cantarla.","Haz una pregunta de cultura general.","Inventa una ciudad fantástica.","Di tres usos imaginarios de una cuchara.","Cuenta una historia de diez palabras.","Inventa un anuncio para un objeto cotidiano.","Describe una película con tres palabras.","Propón una pregunta divertida.","Inventa una receta para un dragón vegetariano."],"mission":["Consigue que alguien diga «fantástico».","Consigue que alguien mencione un instrumento musical.","Haz que alguien te pregunte qué estás haciendo.","Consigue que alguien nombre una ciudad.","Haz que dos personas se pongan de acuerdo sobre un tema cotidiano.","Consigue que alguien recomiende una película.","Haz que alguien diga el nombre de una fruta.","Consigue que alguien mencione un deporte.","Haz que alguien te cuente un chiste.","Consigue que alguien diga «imposible».","Haz que alguien nombre una estación.","Consigue que alguien te pregunte por una afición.","Haz que alguien utilice un refrán.","Consigue que alguien mencione una mascota.","Haz que alguien recomiende una canción.","Consigue que alguien diga «curioso».","Haz que alguien nombre un planeta.","Consigue que alguien mencione una prenda de ropa.","Haz que alguien explique una regla de un juego.","Consigue que alguien diga «sorpresa».","Haz que alguien hable de un viaje.","Consigue que alguien diga «genial».","Haz que alguien nombre un objeto de cocina.","Consigue que alguien te pregunte por una comida.","Haz que alguien mencione un personaje ficticio.","Consigue que alguien diga «interesante».","Haz que alguien proponga un juego.","Consigue que alguien mencione una profesión.","Haz que alguien diga «perfecto».","Consigue que alguien describa su plan para el fin de semana."],"forbidden":["quizá","verdad","nunca","siempre","mucho","poco","hacer","tener","decir","ver","saber","creo","pienso","genial","perfecto","normal","igual","mejor","clase","juego","gente","tiempo","casa","día","noche","amigo","ahí","aquí","vamos","venga","pues","mira","oye","nada","todo","algo","cómo","cuando","porque"]}.items():PROMPTS[_k].extend(_items)
 def require(ok,msg):
  if not ok: raise ValueError(msg)
 def norm(x):return ''.join(c for c in unicodedata.normalize('NFD',str(x).strip().lower()) if unicodedata.category(c)!='Mn')
@@ -123,12 +144,13 @@ def create(data,reserved=None):
  while code in ROOMS or code in (reserved or {}):code=''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
  host=key()
  rounds=1 if k=='mission' else max(1,min(12,int(data.get('rounds',5))))
+ promptmode=data.get('promptMode','auto');require(promptmode in ('auto','choose'),'Modo de preguntas inválido.')
  quizcat=data.get('quizCategory','mix');require(quizcat in QUIZ_CATEGORIES,'Categoría no válida.')
  custom=clean(data.get('custom',''),6000).splitlines()
  if any(CATALOG[x][2] in ('quiz','battle','auction') for x in plan):
   needed=rounds if k!='tournament' else sum(CATALOG[x][2] in ('quiz','battle','auction') for x in plan)
   require(len({norm(q[0]) for q in quiz_pool(quizcat,custom)})>=needed,'No hay suficientes preguntas distintas para las rondas elegidas.')
- r=dict(code=code,host=host,game=g,category=c,plan=plan,rounds=rounds if k!='tournament' else len(plan),initialRounds=rounds if k!='tournament' else len(plan),quizCategory=quizcat,decks={},matchDecks={},match=1,players={},stage='lobby',round=0,last=now(),locked=False,seconds=max(15,min(120,int(data.get('seconds',40)))),auto=data.get('auto',True) is not False,resultSeconds=8,custom=[clean(x) for x in custom if x.strip()],result='',deadline=0,sub={},choices=[],question='',private={},votes={},solved={},used=[],current=g)
+ r=dict(code=code,host=host,game=g,category=c,plan=plan,rounds=rounds if k!='tournament' else len(plan),initialRounds=rounds if k!='tournament' else len(plan),quizCategory=quizcat,promptMode=promptmode,decks={},matchDecks={},match=1,players={},stage='lobby',round=0,last=now(),locked=False,seconds=max(15,min(120,int(data.get('seconds',40)))),auto=data.get('auto',True) is not False,resultSeconds=8,custom=[clean(x) for x in custom if x.strip()],result='',deadline=0,sub={},choices=[],question='',private={},votes={},solved={},used=[],current=g)
  ROOMS[code]=r;TOKENS[host]=code;return dict(code=code,token=host)
 def reset_phase(r,stage,seconds=None):
  r.update(stage=stage,sub={},deadline=now()+(seconds or r['seconds']),result='')
@@ -143,22 +165,22 @@ def start_round(r):
  if k in ('quiz','battle','auction'):
   pool=quiz_pool(r['quizCategory'],custom);q,opts,answer=draw(r,'quiz',pool,lambda x:norm(x[0]));order=list(range(len(opts)));random.shuffle(order);r.update(question=q,choices=[opts[j] for j in order],answer=order.index(answer))
  elif k=='escape':
-  q,a=draw(r,'escape',ESCAPE);r.update(question=q,answer=a)
+  q,a=draw(r,'escape',ESCAPE+ESCAPE_GENERATED);r.update(question=q,answer=a)
  elif k=='connections':
   pool=[g for board in SETS for g in board]+EXTRA_GROUPS;groups=[];usedwords=set()
   for _ in range(4):
-   g=draw(r,'groups',[g for g in pool if not usedwords.intersection(map(norm,g))]);groups.append(g);usedwords.update(map(norm,g))
+   g=draw(r,'groups',[g for g in pool if not usedwords.intersection(map(norm,g))],lambda x:'|'.join(sorted(map(norm,x))));groups.append(g);usedwords.update(map(norm,g))
   words=sum(groups,[]);random.shuffle(words);r.update(question='Forma cuatro grupos de cuatro palabras. +2 por grupo, y +3/+2/+1 a los tres primeros en completar el tablero.',choices=words,groups=groups,deadline=now()+max(60,r['seconds']))
   r['solved']={p:[] for p in ps};r['completed']=[]
  elif k=='impostor':
-  pair=draw(r,'impostorWords',WORDS);a,b=random.sample(pair,2);spy=random.choice(ps);order=ps[:];random.shuffle(order);r.update(spy=spy,secret=a,clueOrder=order,clueIndex=0,texts={},active=order[0],question='Por turnos: da una pista de una sola palabra. Escucha las pistas anteriores.',deadline=now()+min(30,r['seconds']))
+  pair=draw(r,'impostorWords',WORDS);a,b=random.sample(pair,2);spy=draw(r,'spy',ps);order=ps[:];random.shuffle(order);r.update(spy=spy,secret=a,clueOrder=order,clueIndex=0,texts={},active=order[0],question='Por turnos: da una pista de una sola palabra. Escucha las pistas anteriores.',deadline=now()+min(30,r['seconds']))
   r['private']={p:('Eres el impostor. No tienes palabra.' if g=='impostor' else 'Tu palabra: '+b) if p==spy else 'Tu palabra: '+a for p in ps}
  elif k=='bomb':
-  q,words=draw(r,'bomb',BOMBS);r.update(question='Categoría: '+q+' · +1 por palabra válida; −2 si repites, pasas o se agota el tiempo.',valid=words.split(),active=random.choice(ps),deadline=now()+min(12,r['seconds']),passed=0)
+  q,words=draw(r,'bomb',BOMBS);r.update(question='Categoría: '+q+' · +1 por palabra válida; −2 si repites, pasas o se agota el tiempo.',valid=words.split(),active=draw(r,'bombPlayer',ps),deadline=now()+min(12,r['seconds']),passed=0)
  elif k=='wolf':
   if i==0:
    for v in r['players'].values():v['alive']=True
-   wolf=random.choice(ps);r['wolf']=wolf
+   wolf=draw(r,'wolf',ps);r['wolf']=wolf
   r['private']={p:('Eres el lobo' if p==r['wolf'] else 'Eres aldeano') for p in ps}
   r.update(stage='night',question='Noche: el lobo elige una víctima.',deadline=now()+r['seconds'])
  elif k=='betray':
@@ -167,14 +189,20 @@ def start_round(r):
   tasks=PROMPTS[g];r['private']={p:draw(r,'mission:'+g,tasks) for p in ps}
   r.update(question=('Evita pronunciar tu palabra durante la reunión.' if g=='forbidden' else 'Cumple tu misión sin que los demás la descubran.')+' No hay límite de tiempo. Puedes comunicar tu estado; solo el organizador termina la prueba.',choices=['Cumplida','Aún no / paso'],deadline=0,verified=[])
  elif k=='roulette':
-  r.update(question=draw(r,g,PROMPTS[g]),active=ps[i%len(ps)],choices=['Hecho','Paso'])
+  r.update(question=draw(r,g,PROMPTS[g]),active=draw(r,'roulettePlayer',ps),choices=['Hecho','Paso'])
+ elif g in ('likely','never'):
+  if r['promptMode']=='choose':
+   r.update(stage='prompt',question='El organizador está eligiendo la siguiente pregunta.',deadline=0,choices=[])
+  else:publish_prompt(r,draw(r,g,custom or PROMPTS[g],norm))
  elif k=='social':
-  r.update(question=draw(r,g,custom or PROMPTS[g])+(' · Puedes votarte a ti mismo. +2 si coincides con la opción más votada; los empates no puntúan.' if g=='likely' else ''),choices=[])
- elif k=='never':
-  r.update(question=draw(r,g,custom or PROMPTS[g]),choices=['Me ha pasado','No me ha pasado','Prefiero no responder'])
+  r.update(question=draw(r,g,custom or PROMPTS[g],norm),choices=[])
  elif k=='friends':
-  target=ps[i%len(ps)];r.update(question='Predice la respuesta de '+r['players'][target]['name']+': '+draw(r,g,custom or PROMPTS[g]),target=target)
+  target=draw(r,'friendsPlayer',ps);r.update(question='Predice la respuesta de '+r['players'][target]['name']+': '+draw(r,g,custom or PROMPTS[g]),target=target)
  else:r['question']=draw(r,g,custom or PROMPTS[g])
+def publish_prompt(r,question):
+ g=r['current'];q=clean(question,240);require(q,'Escribe una pregunta.')
+ reset_phase(r,'play')
+ r.update(question=q+(' · Puedes votarte a ti mismo. +2 si coincides con la opción más votada; los empates no puntúan.' if g=='likely' else ''),choices=[] if g=='likely' else ['Me ha pasado','No me ha pasado','Prefiero no responder'])
 def finish(r,msg):
  r.update(stage='result',deadline=now()+r['resultSeconds'] if r['auto'] and r.get('kind')!='mission' else 0,result=msg)
 def label(r,p):return r['players'].get(p,{}).get('name','?')
@@ -376,6 +404,13 @@ def action(token,data,check_password,reserved=None):
   if op=='start':
    require(r['stage']=='lobby','Partida ya iniciada.');minimum=4 if 'wolf' in r['plan'] else 3 if any(CATALOG[g][2]=='impostor' for g in r['plan']) else 2
    require(len(r['players'])>=minimum,'Se necesitan '+str(minimum)+' jugadores.');start_round(r)
+  elif op=='prompt':
+   require(r['stage']=='prompt' and r['current'] in ('likely','never'),'No se está eligiendo pregunta.')
+   g=r['current'];q=clean(data.get('question',''),240)
+   if data.get('random') is True:q=draw(r,g,PROMPTS[g],norm)
+   else:
+    require(q,'Escribe una pregunta o elige una predefinida.');ident=norm(q);seen=r['matchDecks'].setdefault(g,[]);require(ident not in seen,'Ya se ha utilizado esta pregunta en la partida.');seen.append(ident);r['decks'].setdefault(g,[]).append(ident);shared=GLOBAL_DECKS.setdefault(g,[]);shared.append(ident);del shared[:-6000]
+   publish_prompt(r,q)
   elif op=='replay':
    require(r['stage']=='finish','Termina la partida antes de repetir.');ARCHIVE.append(summary(r));del ARCHIVE[:-60]
    r.update(stage='lobby',round=0,rounds=r['initialRounds'],match=r['match']+1,matchDecks={},deadline=0,question='',result='',private={},sub={},votes={},solved={},used=[],claims=[],verified=[],chat=[],decisions=[],lastBetray=[],choices=[],kind=None,current=r['game'],locked=False)
