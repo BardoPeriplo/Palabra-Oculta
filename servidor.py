@@ -121,14 +121,14 @@ def prune():
    del ROOMS[code]
    for token in list(TOKENS):
     if TOKENS[token]==code: del TOKENS[token]
-def dispatch(token,data):
+def dispatch(token,data,verified_admin=False):
  op=data.get('op');prune()
  if op=='create':
-  check_admin(data.get('password'))
+  if not verified_admin:check_admin(data.get('password'))
   require(len(ROOMS)<30,'Servidor ocupado. Inténtalo más tarde.')
   alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
   code=''.join(secrets.choice(alphabet) for _ in range(6))
-  while code in ROOMS:code=''.join(secrets.choice(alphabet) for _ in range(6))
+  while code in ROOMS or code in periplo.ROOMS:code=''.join(secrets.choice(alphabet) for _ in range(6))
   host=secrets.token_urlsafe(32);ROOMS[code]=dict(state=new_state(),host=host,practice={},last=time.time(),locked=False);TOKENS[host]=code
   return dict(token=host,code=code)
  if op=='join':
@@ -176,7 +176,16 @@ class Handler(BaseHTTPRequestHandler):
   if self.path not in ('/action','/hub-action'):self.send({'error':'No encontrado'},404);return
   try:
    n=int(self.headers.get('Content-Length','0'));require(0<n<=8192,'Petición inválida.');data=json.loads(self.rfile.read(n));require(isinstance(data,dict),'Petición inválida.')
-   with LOCK:out=periplo.action(self.token(),data,check_admin) if self.path=='/hub-action' else dispatch(self.token(),data)
+   with LOCK:
+    if self.path=='/hub-action':
+     op=data.get('op')
+     if op=='createWord':
+      require(periplo.admin(self.token()),'Acceso de administrador necesario.')
+      out=dispatch('',{'op':'create'},verified_admin=True);out['wordRoom']=True
+     elif op=='join' and str(data.get('code','')).strip().upper() in ROOMS:
+      out=dispatch('',data);out['wordRoom']=True
+     else:out=periplo.action(self.token(),data,check_admin,reserved=ROOMS)
+    else:out=dispatch(self.token(),data)
    self.send(out)
   except (ValueError,TypeError,KeyError,AttributeError) as e:self.send({'error':str(e)},400)
 if __name__=='__main__':

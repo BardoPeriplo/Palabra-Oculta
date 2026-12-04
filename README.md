@@ -8,3 +8,6 @@ Configurar la variable de entorno ADMIN_PASSWORD en Render con una contraseña p
 
 ## Periplo Games
 La raíz sirve el catálogo privado con acceso ADMIN_PASSWORD. Palabra Oculta sigue en /palabra y enlaces antiguos ?room=. Los nuevos juegos usan /hub-action y /hub-state, tokens separados, PIN de seis dígitos en fiesta, códigos de sala y control de administrador. Historial y puntuaciones en memoria; exportación JSON para salas nuevas. Torneo personalizado combina pruebas compatibles y conserva puntos. No hay base de datos ni cuentas de alumnos. No almacenar información personal. Las pruebas sociales y de fiesta son voluntarias, sin consumo obligatorio.
+
+## Catálogo público
+La portada muestra exclusivamente nombres y descripciones aptas para público general, sin botones de creación, códigos de salas ni clasificaciones. La creación se valida en el servidor. Un formulario permite entrar a cualquier juego, incluido Palabra Oculta; el PIN solo aparece si se necesita. El panel autenticado permite crear Palabra Oculta sin introducir de nuevo la contraseña.

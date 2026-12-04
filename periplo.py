@@ -79,7 +79,7 @@ def close(r):
 def room(token):
  c=TOKENS.get(token);require(c in ROOMS,'Sala cerrada o sesión caducada.');r=ROOMS[c];r['last']=now();tick(r);return r
 def ishost(r,t):return t==r['host'] or admin(t)
-def create(data):
+def create(data,reserved=None):
  g=data.get('game');require(g in CATALOG,'Juego no válido.')
  c,n,k=CATALOG[g];plan=data.get('plan',[])
  if k=='tournament':
@@ -88,7 +88,7 @@ def create(data):
   if any(CATALOG[x][0]=='fiesta' for x in plan):c='fiesta'
  else:plan=[g]
  code=''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
- while code in ROOMS:code=''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
+ while code in ROOMS or code in (reserved or {}):code=''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
  host=key();pin=''.join(secrets.choice('0123456789') for _ in range(6)) if c=='fiesta' else ''
  rounds=max(1,min(12,int(data.get('rounds',5))))
  custom=clean(data.get('custom',''),3000).splitlines()
@@ -263,13 +263,13 @@ def submit(r,t,data):
  bid=max(1,min(5,int(data.get('bid',1)))) if k=='auction' else 0
  r['sub'][t]=dict(value=v,bid=bid)
  if all(p in r['sub'] for p in expected(r)):settle(r)
-def action(token,data,check_password):
+def action(token,data,check_password,reserved=None):
  prune();op=data.get('op')
  if op=='login':
   check_password(data.get('password'));require(len(ADMINS)<50,'Demasiadas sesiones administrativas.');t=key();ADMINS[t]=now()+28800;return dict(admin=t)
  if op=='logout':ADMINS.pop(token,None);return {'ok':True}
  if op=='create':
-  require(admin(token),'Acceso de administrador necesario.');require(len(ROOMS)<30,'Servidor ocupado.');return create(data)
+  require(admin(token),'Acceso de administrador necesario.');require(len(ROOMS)<30,'Servidor ocupado.');return create(data,reserved)
  if op=='resume':
   require(admin(token),'Acceso de administrador necesario.');r=ROOMS.get(data.get('code'));require(r,'Sala no disponible.');return dict(token=r['host'],code=r['code'])
  if op=='join':
