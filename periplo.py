@@ -169,7 +169,7 @@ def start_round(r):
  elif k=='roulette':
   r.update(question=draw(r,g,PROMPTS[g]),active=ps[i%len(ps)],choices=['Hecho','Paso'])
  elif k=='social':
-  r.update(question=draw(r,g,custom or PROMPTS[g]),choices=[])
+  r.update(question=draw(r,g,custom or PROMPTS[g])+(' · Puedes votarte a ti mismo. +2 si coincides con la opción más votada; los empates no puntúan.' if g=='likely' else ''),choices=[])
  elif k=='never':
   r.update(question=draw(r,g,custom or PROMPTS[g]),choices=['Me ha pasado','No me ha pasado','Prefiero no responder'])
  elif k=='friends':
@@ -187,7 +187,7 @@ def options(r,token):
   if k=='author':return [{'v':pub(r,p),'label':label(r,p)} for p in ps if p!=token]
   if k=='textvote':return [{'v':pub(r,p),'label':v} for p,v in r['texts'].items() if p!=token]
  if stage=='night' and token==r.get('wolf'):return [{'v':pub(r,p),'label':label(r,p)} for p in ps if p!=token]
- if k=='social' and stage=='play':return [{'v':pub(r,p),'label':label(r,p)} for p in ps if p!=token]
+ if k=='social' and stage=='play':return [{'v':pub(r,p),'label':label(r,p)+(' (tú)' if p==token else '')} for p in ps if r['current']=='likely' or p!=token]
  if k=='connections':return [{'v':w,'label':w} for w in r['choices'] if not any(w in r['groups'][j] for j in r['solved'].get(token,[]))]
  return [{'v':str(i),'label':x} for i,x in enumerate(r.get('choices',[]))]
 def expected(r):
@@ -276,8 +276,17 @@ def settle(r):
  elif k=='social':
   counts={}
   for v in sub.values():counts[v['value']]=counts.get(v['value'],0)+1
-  for p,n in counts.items():score(r,p,n)
-  finish(r,'Votos: '+(', '.join(label(r,p)+': '+str(n) for p,n in sorted(counts.items(),key=lambda x:-x[1])) or 'ninguno'))
+  detail='Votos: '+(', '.join(label(r,p)+': '+str(n) for p,n in sorted(counts.items(),key=lambda x:-x[1])) or 'ninguno')
+  if r['current']=='likely':
+   leaders=[p for p,n in counts.items() if n==max(counts.values())] if counts else []
+   if len(leaders)==1:
+    winner=leaders[0];hits=[p for p,v in sub.items() if v['value']==winner]
+    for p in hits:score(r,p,2)
+    finish(r,detail+' · Más votado: '+label(r,winner)+'. +2 puntos para '+', '.join(label(r,p) for p in hits)+'.')
+   else:finish(r,detail+(' · Empate: nadie puntúa.' if leaders else ' · Sin votos: nadie puntúa.'))
+  else:
+   for p,n in counts.items():score(r,p,n)
+   finish(r,detail)
  elif k=='friends':
   target=r['target'];answer=sub.get(target,{}).get('value','')
   hits=[p for p,v in sub.items() if p!=target and answer and norm(v['value'])==norm(answer)]
