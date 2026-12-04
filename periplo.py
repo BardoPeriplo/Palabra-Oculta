@@ -37,13 +37,45 @@ QUIZ=[
 ('¿Qué resultado da 12 ÷ 3 + 2?',['2','4','6','8'],2),
 ('¿Qué herramienta mide tensión y resistencia?',['Multímetro','Soldador','Crimpadora','Destornillador'],0),
 ('¿Cuál es el sistema binario de 5?',['100','110','101','111'],2)]
+QUIZ_BANK={"tech":[["¿Qué significa CPU?",["Unidad central de procesamiento","Tarjeta de vídeo","Memoria flash","Puerto de red"],0],["¿Qué tipo de memoria pierde datos al apagar el equipo?",["RAM","SSD","ROM","DVD"],0],["¿Qué interfaz es habitual para un SSD M.2 NVMe?",["PCIe","VGA","PS/2","Jack"],0],["¿Qué sistema de numeración usa solo 0 y 1?",["Binario","Decimal","Hexadecimal","Octal"],0],["¿Qué dispositivo distribuye tráfico en una red local Ethernet?",["Switch","Escáner","Proyector","Micrófono"],0],["¿Qué componente suministra energía al ordenador?",["Fuente de alimentación","Disipador","Teclado","GPU"],0],["¿Qué extensión suele corresponder a una hoja de cálculo de LibreOffice?",["ODS","ODT","ODP","PNG"],0],["¿Qué protocolo se usa para la resolución de nombres de dominio?",["DNS","HDMI","USB","SATA"],0],["¿Qué significa USB?",["Universal Serial Bus","Unidad Sólida Básica","Ultra System BIOS","Universal Screen Base"],0],["¿Qué comando de Linux lista archivos?",["ls","pwd","mkdir","cd"],0],["¿Qué dispositivo digitaliza documentos en papel?",["Escáner","Router","Altavoz","Switch"],0],["¿Qué componente procesa principalmente gráficos?",["GPU","RAM","Fuente","Disco"],0],["¿Qué programa es un sistema operativo?",["Ubuntu","Writer","Firefox","Calc"],0],["¿Qué es una copia de seguridad?",["Duplicado para recuperar datos","Antivirus","Contraseña","Cable de red"],0],["¿Qué extensión es típica de una imagen JPEG?",["jpg","exe","odt","mp3"],0]],"electric":[["¿Cuál es la unidad de tensión eléctrica?",["Voltio","Amperio","Ohmio","Watio-hora"],0],["¿Qué mide un amperímetro?",["Corriente","Resistencia","Temperatura","Frecuencia"],0],["¿Qué mide un voltímetro?",["Tensión","Corriente","Masa","Longitud"],0],["¿En qué unidad se expresa la potencia eléctrica?",["Vatio","Ohmio","Amperio","Culombio"],0],["¿Qué componente limita la corriente?",["Resistencia","Interruptor ideal cerrado","Cable ideal","Conector"],0],["¿Qué componente deja pasar corriente principalmente en un sentido?",["Diodo","Resistencia","Fusible","Bobina"],0],["¿Qué elemento protege frente a sobrecorriente al fundirse?",["Fusible","LED","Pila","Interruptor ideal"],0],["¿Con 12 V y 6 Ω, cuál es la corriente?",["2 A","6 A","12 A","72 A"],0],["¿Con 5 A y 2 Ω, cuál es la tensión?",["10 V","2 V","5 V","0,4 V"],0],["¿Dos resistencias de 10 Ω en serie equivalen a...?",["20 Ω","5 Ω","10 Ω","100 Ω"],0],["¿Dos resistencias de 10 Ω en paralelo equivalen a...?",["5 Ω","20 Ω","100 Ω","10 Ω"],0],["¿Qué material es buen conductor eléctrico?",["Cobre","Goma","Vidrio","Cerámica"],0],["¿Qué componente almacena carga eléctrica?",["Condensador","Diodo","Fusible","Interruptor"],0],["¿Qué significa LED?",["Diodo emisor de luz","Motor eléctrico","Resistencia variable","Transformador"],0],["¿Qué se usa para medir resistencia?",["Ohmímetro","Barómetro","Termómetro","Cronómetro"],0]],"math":[["¿Cuánto es 8 × 7?",["56","48","54","64"],0],["¿Cuánto es 144 ÷ 12?",["12","11","13","14"],0],["¿Cuánto es 15 % de 200?",["30","15","20","40"],0],["¿Cuánto es 3² + 4²?",["25","49","7","12"],0],["¿Cuánto es 2/3 + 1/3?",["1","2/6","3/6","1/3"],0],["¿Cuánto es 5 × (2 + 3)?",["25","13","10","30"],0],["¿Cuánto es 10 − 2 × 3?",["4","24","8","6"],0],["¿Cuánto es 0,5 × 18?",["9","18","4,5","36"],0],["¿Cuánto es 2⁵?",["32","10","25","16"],0],["¿Cuál es el perímetro de un cuadrado de lado 6?",["24","36","12","18"],0],["¿Cuál es el área de un rectángulo de 8 por 5?",["40","26","13","80"],0],["¿Cuánto es el 25 % de 80?",["20","25","40","10"],0],["¿Cuánto es 3/4 de 20?",["15","5","12","16"],0],["¿Cuánto es −4 + 9?",["5","−13","13","−5"],0],["¿Cuántos grados tiene un ángulo llano?",["180","90","360","45"],0]],"science":[["¿Qué gas utilizan las plantas en la fotosíntesis?",["Dióxido de carbono","Helio","Hidrógeno","Argón"],0],["¿Qué órgano bombea la sangre?",["Corazón","Pulmón","Hígado","Riñón"],0],["¿Qué fuerza atrae objetos hacia la Tierra?",["Gravedad","Magnetismo","Rozamiento","Empuje"],0],["¿Cuál es el símbolo químico del oxígeno?",["O","Ox","Og","H"],0],["¿Qué estado tiene el agua a 20 °C a presión normal?",["Líquido","Sólido","Gaseoso","Plasma"],0],["¿Qué órgano permite principalmente el intercambio de gases?",["Pulmón","Estómago","Páncreas","Riñón"],0],["¿Qué animal es un mamífero?",["Delfín","Tiburón","Pulpo","Trucha"],0],["¿Qué planeta tiene anillos muy visibles?",["Saturno","Marte","Mercurio","Venus"],0],["¿Qué estrella está más cerca de la Tierra?",["Sol","Sirio","Vega","Polaris"],0],["¿Cuál es la unidad de masa del SI?",["Kilogramo","Litro","Metro","Newton"],0],["¿Qué proceso convierte vapor en líquido?",["Condensación","Fusión","Sublimación","Evaporación"],0],["¿Qué órgano filtra sangre y produce orina?",["Riñón","Corazón","Pulmón","Bazo"],0],["¿Qué célula sanguínea transporta oxígeno principalmente?",["Glóbulo rojo","Plaqueta","Linfocito","Neurona"],0],["¿Qué gas es más abundante en la atmósfera terrestre?",["Nitrógeno","Oxígeno","Helio","CO₂"],0],["¿Qué instrumento mide temperatura?",["Termómetro","Voltímetro","Anemómetro","Brújula"],0]],"geo":[["¿Cuál es la capital de Portugal?",["Lisboa","Oporto","Coímbra","Braga"],0],["¿Cuál es la capital de Francia?",["París","Lyon","Marsella","Nantes"],0],["¿Qué océano baña Galicia?",["Atlántico","Índico","Pacífico","Ártico"],0],["¿En qué continente está Egipto?",["África","Europa","América","Oceanía"],0],["¿Cuál es la capital de Italia?",["Roma","Milán","Nápoles","Florencia"],0],["¿Qué río pasa por Zaragoza?",["Ebro","Tajo","Duero","Miño"],0],["¿Qué país tiene capital Tokio?",["Japón","China","Corea del Sur","Vietnam"],0],["¿En qué provincia está Vigo?",["Pontevedra","Lugo","Ourense","A Coruña"],0],["¿Cuál es la capital de Galicia?",["Santiago de Compostela","Vigo","Lugo","Ourense"],0],["¿Cuál es el océano de mayor superficie?",["Pacífico","Atlántico","Índico","Ártico"],0],["¿En qué país está la ciudad de Atenas?",["Grecia","Italia","Turquía","Egipto"],0],["¿Qué cordillera separa en parte España y Francia?",["Pirineos","Alpes","Andes","Apeninos"],0],["¿Cuál es la capital de Alemania?",["Berlín","Múnich","Hamburgo","Bonn"],0],["¿Qué continente contiene la cordillera de los Andes?",["América","Asia","Europa","África"],0],["¿Cuál es la capital de Irlanda?",["Dublín","Belfast","Cork","Galway"],0]],"history":[["¿En qué año llegó Colón a América en su primer viaje?",["1492","1453","1519","1600"],0],["¿Qué civilización construyó las pirámides de Guiza?",["Egipcia","Romana","Maya","Vikinga"],0],["¿En qué siglo comenzó la Revolución francesa?",["XVIII","XVII","XIX","XX"],0],["¿En qué año comenzó la Primera Guerra Mundial?",["1914","1918","1939","1945"],0],["¿Qué ciudad quedó sepultada por el Vesubio en el año 79?",["Pompeya","Atenas","Cartago","Esparta"],0],["¿Qué civilización creó el Coliseo?",["Romana","Griega","Egipcia","Persa"],0],["¿En qué país comenzó la Revolución Industrial?",["Reino Unido","España","Italia","Portugal"],0],["¿Qué muro cayó en 1989?",["Muro de Berlín","Muralla China","Muro de Adriano","Muralla de Lugo"],0],["¿Quién escribió Don Quijote?",["Miguel de Cervantes","Lope de Vega","Quevedo","Góngora"],0],["¿Qué invento se asocia a Gutenberg?",["Imprenta de tipos móviles","Teléfono","Bombilla","Motor de vapor"],0],["¿En qué año terminó la Segunda Guerra Mundial?",["1945","1939","1918","1950"],0],["¿En qué país se originaron los Juegos Olímpicos antiguos?",["Grecia","Italia","Egipto","Francia"],0],["¿Qué época precedió al Renacimiento en Europa occidental?",["Edad Media","Edad Contemporánea","Prehistoria","Edad del Hierro"],0],["¿A qué imperio pertenecía Constantino al inaugurar Constantinopla?",["Romano","Vikingo","Maya","Inca"],0],["¿En qué siglo se aprobó la Constitución española de 1978?",["XX","XIX","XVIII","XXI"],0]],"sports":[["¿Cuántos jugadores tiene un equipo de fútbol en el campo al empezar?",["11","10","7","12"],0],["¿Con qué parte del cuerpo se juega principalmente al balonmano?",["Manos","Pies","Cabeza","Rodillas"],0],["¿Cuántos puntos vale un tiro libre en baloncesto?",["1","2","3","4"],0],["¿En qué deporte se utiliza un volante?",["Bádminton","Tenis","Fútbol","Rugby"],0],["¿Cuántos sets suele necesitar un jugador para ganar un partido al mejor de tres?",["2","1","3","4"],0],["¿Qué deporte utiliza un tablero de 64 casillas?",["Ajedrez","Dardos","Bolos","Golf"],0],["¿Qué deporte se disputa en una piscina?",["Natación","Esgrima","Ciclismo","Hockey hierba"],0],["¿Qué deporte tiene una posición de portero y siete jugadores por equipo en pista?",["Balonmano","Tenis","Golf","Bádminton"],0],["¿Qué instrumento se usa para jugar al golf?",["Palo","Raqueta","Bate","Disco"],0],["¿Qué deporte incluye el estilo mariposa?",["Natación","Atletismo","Boxeo","Ciclismo"],0],["¿Cuántos aros tiene el símbolo olímpico?",["5","4","6","7"],0],["¿Qué deporte incluye un servicio y una red en pista de arena con dos jugadores por equipo?",["Vóley playa","Rugby","Golf","Baloncesto"],0],["¿Qué distancia tiene una maratón oficial?",["42,195 km","21 km","50 km","40 km"],0],["¿Qué deporte se practica con espada, florete o sable?",["Esgrima","Remo","Judo","Hockey"],0],["¿Cuántos jugadores de baloncesto de cada equipo están normalmente en pista?",["5","6","7","11"],0]],"culture":[["¿Qué instrumento tiene teclas blancas y negras?",["Piano","Guitarra","Trompeta","Violín"],0],["¿Qué color resulta de mezclar azul y amarillo en pigmentos habituales?",["Verde","Rojo","Violeta","Negro"],0],["¿Qué lengua tiene la palabra hello?",["Inglés","Alemán","Italiano","Portugués"],0],["¿Quién pintó Las meninas?",["Velázquez","Picasso","Dalí","Goya"],0],["¿Qué instrumento tiene normalmente seis cuerdas?",["Guitarra","Flauta","Tambor","Trompeta"],0],["¿Qué personaje de ficción vive en el 221B de Baker Street?",["Sherlock Holmes","Hércules Poirot","Drácula","Don Quijote"],0],["¿Qué tipo de texto es una receta?",["Instructivo","Poema","Noticia","Novela"],0],["¿Cuántos minutos tiene una hora?",["60","100","30","24"],0],["¿Cuántos meses tienen 31 días?",["7","6","8","5"],0],["¿Qué fruto se usa para elaborar aceite de oliva?",["Aceituna","Manzana","Pera","Uva"],0],["¿Qué instrumento musical pertenece a la familia de viento metal?",["Trompeta","Violín","Piano","Marimba"],0],["¿Qué género cinematográfico busca provocar risa?",["Comedia","Documental","Terror","Western"],0],["¿Qué pieza de ajedrez se mueve en L?",["Caballo","Torre","Alfil","Rey"],0],["¿En qué océano está la Gran Barrera de Coral australiana, escenario de Buscando a Nemo?",["Pacífico","Atlántico","Ártico","Antártico"],0],["¿Qué artista pintó Guernica?",["Picasso","Velázquez","Goya","Miró"],0]]}
+QUIZ_CATEGORIES={'mix':'Todas','tech':'Informática','electric':'Electricidad','math':'Matemáticas','science':'Ciencias','geo':'Geografía','history':'Historia','sports':'Deportes','culture':'Cultura general','custom':'Preguntas propias'}
+def quiz_pool(category,custom):
+ rows=[]
+ for line in custom:
+  v=line.split('|')
+  if len(v)==6 and v[-1].strip() in ('1','2','3','4') and all(x.strip() for x in v[:-1]):rows.append((v[0],v[1:5],int(v[-1])-1))
+ if category=='custom':return rows
+ return sum(QUIZ_BANK.values(),[]) if category=='mix' else QUIZ_BANK.get(category,[])
+def draw(r,k,pool,identity=lambda x:repr(x)):
+ require(bool(pool),'No hay contenido disponible para esta categoría.')
+ used=r['decks'].setdefault(k,[])
+ seen=r.setdefault('matchDecks',{}).setdefault(k,[])
+ fresh=[x for x in pool if identity(x) not in used and identity(x) not in seen]
+ if not fresh:
+  # Exhaust the current cycle before repeating. Preserve per-match exclusions for quizzes.
+  last=used[-1] if used else None
+  used.clear()
+  fresh=[x for x in pool if identity(x) not in seen]
+  if not fresh:
+   require(k!='quiz','No quedan preguntas distintas en esta partida.')
+   seen.clear();fresh=[x for x in pool if identity(x)!=last] or list(pool)
+ item=random.choice(fresh);used.append(identity(item));seen.append(identity(item));return item
 ESCAPE=[('Candado 1: 7 × 8 + 4. Introduce el código.','60'),('Candado 2: la mitad de 144.','72'),('Candado 3: un circuito tiene 12 V y 3 Ω. ¿Cuántos amperios?','4'),('Candado 4: convierte 1010 binario a decimal.','10'),('Candado 5: 3 resistencias en serie de 10 Ω. ¿Total?','30'),('Candado 6: 2 elevado a 8.','256')]
 SETS=[
 [['perro','gato','conejo','hámster'],['rojo','azul','verde','amarillo'],['teclado','ratón','monitor','impresora'],['manzana','pera','uva','naranja']],
 [['voltio','amperio','ohmio','vatio'],['lunes','martes','jueves','viernes'],['tenis','fútbol','baloncesto','natación'],['violín','piano','guitarra','flauta']],
 [['CPU','RAM','SSD','GPU'],['Madrid','Vigo','Lugo','Sevilla'],['primavera','verano','otoño','invierno'],['salmón','atún','merluza','sardina']]]
+EXTRA_GROUPS=[["lunes","martes","miércoles","jueves"],["enero","febrero","marzo","abril"],["oro","plata","cobre","hierro"],["roble","pino","abeto","olivo"],["coche","autobús","avión","barco"],["cuchara","tenedor","cuchillo","cucharón"],["camisa","pantalón","abrigo","falda"],["triángulo","cuadrado","círculo","rombo"],["café","té","infusión","cacao"],["correr","saltar","nadar","caminar"],["martillo","alicate","sierra","llave"],["rosa","tulipán","margarita","clavel"],["león","tigre","leopardo","jaguar"],["África","Asia","Europa","Oceanía"],["fresa","frambuesa","arándano","mora"],["silla","mesa","sofá","armario"],["codo","rodilla","tobillo","muñeca"],["rojo","azul","verde","amarillo"],["USB","HDMI","VGA","SATA"],["novela","poema","cuento","ensayo"],["abeja","hormiga","mosca","mariposa"],["carpeta","archivo","directorio","documento"]]
 WORDS=[('playa','piscina'),('ordenador','tableta'),('perro','lobo'),('pizza','empanada'),('tren','metro'),('cine','teatro'),('montaña','colina'),('móvil','reloj'),('guitarra','bajo'),('bosque','selva')]
+WORDS+=[["reloj","cronómetro"],["hospital","farmacia"],["avión","helicóptero"],["tortuga","caracol"],["café","té"],["invierno","otoño"],["piano","teclado"],["ratón","touchpad"],["bicicleta","patinete"],["tiburón","delfín"],["manzana","pera"],["camisa","camiseta"],["biblioteca","librería"],["estrella","planeta"],["río","lago"],["luna","sol"],["camello","dromedario"],["búho","águila"],["fútbol","balonmano"],["tenis","pádel"],["pan","tostada"],["helado","yogur"],["pincel","rotulador"],["puerta","ventana"],["cohete","satélite"],["médico","enfermero"],["gafas","lentillas"],["estufa","radiador"],["zapato","bota"],["cuchillo","tijeras"],["teatro","circo"],["película","serie"],["balcón","terraza"],["acuario","pecera"],["sofá","sillón"],["lavadora","lavavajillas"],["lápiz","bolígrafo"],["fuego","humo"],["lluvia","nieve"],["queso","mantequilla"],["abeja","avispa"],["limón","lima"],["castillo","palacio"],["ascensor","escalera"],["carretera","autopista"],["volcán","montaña"],["cámara","prismáticos"],["mochila","maleta"],["biblioteca","museo"],["espejo","cristal"]]
 BOMBS=[('Animales','perro gato león tigre elefante jirafa mono caballo vaca oveja cabra cerdo conejo ratón lobo zorro oso cebra rinoceronte hipopótamo delfín ballena tiburón pulpo calamar águila búho pato gallina paloma serpiente tortuga cocodrilo rana pingüino'),('Frutas','manzana pera uva naranja plátano banana fresa kiwi sandía melón mango papaya cereza melocotón ciruela limón mandarina piña coco higo granada arándano frambuesa albaricoque'),('Informática','cpu ram gpu ssd teclado ratón monitor impresora router switch cable fuente placa procesador memoria ventilador disco usb ethernet wifi linux windows navegador'),('Deportes','fútbol tenis baloncesto natación atletismo voleibol balonmano rugby ciclismo boxeo golf pádel hockey béisbol esgrima remo surf esquí ajedrez')]
+BOMBS+=[
+('Colores','rojo azul verde amarillo naranja violeta morado rosa negro blanco gris marron turquesa beige granate ocre lila cian magenta coral plata dorado celeste indigo'),
+('Países','españa portugal francia italia alemania grecia japon china india brasil argentina chile peru mexico canada australia egipto marruecos irlanda noruega suecia finlandia polonia austria suiza belgica cuba colombia uruguay paraguay ecuador bolivia islandia'),
+('Partes del cuerpo','cabeza mano pie brazo pierna ojo nariz boca oreja dedo rodilla codo hombro cuello espalda pecho tobillo muñeca uña pelo lengua diente labio corazon pulmon estomago'),
+('Materiales','madera hierro acero cobre aluminio vidrio plastico papel carton lana algodon seda cuero goma caucho piedra granito marmol ceramica oro plata zinc estaño'),
+('Instrumentos musicales','piano guitarra violin viola violonchelo contrabajo flauta trompeta trombon saxofon clarinete oboe fagot tambor bateria maracas pandereta arpa acordeon organo xilofono'),
+('Profesiones','profesor medico enfermero abogado arquitecto ingeniero mecanico electricista carpintero fontanero cocinero bombero policia piloto periodista escritor pintor conductor jardinero panadero pescador agricultor veterinario fotografo')]
 PROMPTS={
 'author':['Inventad una excusa para llegar tarde.','Describe tu superpoder inútil.','¿Qué llevarías a una isla desierta?','Escribe un titular de periódico absurdo.'],
 'absurd':['¿Qué no debería decir un piloto antes de despegar?','Inventa un nombre para un restaurante terrible.','¿Qué objeto sería el peor regalo de cumpleaños?','Escribe el lema de un villano incompetente.'],
@@ -91,8 +123,12 @@ def create(data,reserved=None):
  while code in ROOMS or code in (reserved or {}):code=''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
  host=key();pin=''.join(secrets.choice('0123456789') for _ in range(6)) if c=='fiesta' else ''
  rounds=max(1,min(12,int(data.get('rounds',5))))
- custom=clean(data.get('custom',''),3000).splitlines()
- r=dict(code=code,host=host,game=g,category=c,plan=plan,rounds=rounds if k!='tournament' else len(plan),players={},stage='lobby',round=0,last=now(),locked=False,pin=pin,seconds=max(15,min(120,int(data.get('seconds',40)))),auto=data.get('auto',True) is not False,resultSeconds=8,custom=[clean(x) for x in custom if x.strip()],result='',deadline=0,sub={},choices=[],question='',private={},votes={},solved={},used=[],current=g)
+ quizcat=data.get('quizCategory','mix');require(quizcat in QUIZ_CATEGORIES,'Categoría no válida.')
+ custom=clean(data.get('custom',''),6000).splitlines()
+ if any(CATALOG[x][2] in ('quiz','battle','auction') for x in plan):
+  needed=rounds if k!='tournament' else sum(CATALOG[x][2] in ('quiz','battle','auction') for x in plan)
+  require(len({norm(q[0]) for q in quiz_pool(quizcat,custom)})>=needed,'No hay suficientes preguntas distintas para las rondas elegidas.')
+ r=dict(code=code,host=host,game=g,category=c,plan=plan,rounds=rounds if k!='tournament' else len(plan),initialRounds=rounds if k!='tournament' else len(plan),quizCategory=quizcat,decks={},matchDecks={},match=1,players={},stage='lobby',round=0,last=now(),locked=False,pin=pin,seconds=max(15,min(120,int(data.get('seconds',40)))),auto=data.get('auto',True) is not False,resultSeconds=8,custom=[clean(x) for x in custom if x.strip()],result='',deadline=0,sub={},choices=[],question='',private={},votes={},solved={},used=[],current=g)
  ROOMS[code]=r;TOKENS[host]=code;return dict(code=code,token=host)
 def reset_phase(r,stage,seconds=None):
  r.update(stage=stage,sub={},deadline=now()+(seconds or r['seconds']),result='')
@@ -105,21 +141,20 @@ def start_round(r):
  i=r['round']-1;ps=people(r)
  custom=r['custom']
  if k in ('quiz','battle','auction'):
-  q,opts,answer=QUIZ[i%len(QUIZ)]
-  if custom:
-   line=custom[i%len(custom)].split('|')
-   if len(line)==6 and line[-1].strip() in ('1','2','3','4'):q,opts,answer=line[0],line[1:5],int(line[-1])-1
-  r.update(question=q,choices=opts,answer=answer)
+  pool=quiz_pool(r['quizCategory'],custom);q,opts,answer=draw(r,'quiz',pool,lambda x:norm(x[0]));order=list(range(len(opts)));random.shuffle(order);r.update(question=q,choices=[opts[j] for j in order],answer=order.index(answer))
  elif k=='escape':
-  q,a=ESCAPE[i%len(ESCAPE)];r.update(question=q,answer=a)
+  q,a=draw(r,'escape',ESCAPE);r.update(question=q,answer=a)
  elif k=='connections':
-  groups=SETS[i%len(SETS)];words=sum(groups,[]);random.shuffle(words);r.update(question='Selecciona cuatro palabras que pertenezcan al mismo grupo. Resuelve los cuatro grupos.',choices=words,groups=groups,deadline=now()+max(60,r['seconds']))
-  r['solved']={p:[] for p in ps}
+  pool=[g for board in SETS for g in board]+EXTRA_GROUPS;groups=[];usedwords=set()
+  for _ in range(4):
+   g=draw(r,'groups',[g for g in pool if not usedwords.intersection(map(norm,g))]);groups.append(g);usedwords.update(map(norm,g))
+  words=sum(groups,[]);random.shuffle(words);r.update(question='Forma cuatro grupos de cuatro palabras. +2 por grupo, y +3/+2/+1 a los tres primeros en completar el tablero.',choices=words,groups=groups,deadline=now()+max(60,r['seconds']))
+  r['solved']={p:[] for p in ps};r['completed']=[]
  elif k=='impostor':
-  a,b=WORDS[i%len(WORDS)];spy=random.choice(ps);r['spy']=spy;r['question']='Da una pista de una sola palabra sin revelar directamente tu concepto.'
+  pair=draw(r,'impostorWords',WORDS);a,b=random.sample(pair,2);spy=random.choice(ps);order=ps[:];random.shuffle(order);r.update(spy=spy,secret=a,clueOrder=order,clueIndex=0,texts={},active=order[0],question='Por turnos: da una pista de una sola palabra. Escucha las pistas anteriores.',deadline=now()+min(30,r['seconds']))
   r['private']={p:('Eres el impostor. No tienes palabra.' if g=='impostor' else 'Tu palabra: '+b) if p==spy else 'Tu palabra: '+a for p in ps}
  elif k=='bomb':
-  q,words=BOMBS[i%len(BOMBS)];r.update(question='Categoría: '+q,valid=words.split(),active=random.choice(ps),deadline=now()+min(12,r['seconds']),passed=0)
+  q,words=draw(r,'bomb',BOMBS);r.update(question='Categoría: '+q+' · +1 por palabra válida; −2 si repites, pasas o se agota el tiempo.',valid=words.split(),active=random.choice(ps),deadline=now()+min(12,r['seconds']),passed=0)
  elif k=='wolf':
   if i==0:
    for v in r['players'].values():v['alive']=True
@@ -129,18 +164,17 @@ def start_round(r):
  elif k=='betray':
   r.update(question='Decide en secreto: cooperar o traicionar. Cooperar da 2 puntos si todos cooperan; traicionar da 3 si hay cooperadores, 0 si todos traicionan. Cooperar frente a una traición da 0.',choices=['Cooperar','Traicionar'])
  elif k=='mission':
-  tasks=PROMPTS[g];tasks=random.sample(tasks,len(tasks))
-  r['private']={p:tasks[j%len(tasks)] for j,p in enumerate(ps)}
+  tasks=PROMPTS[g];r['private']={p:draw(r,'mission:'+g,tasks) for p in ps}
   r.update(question='Cumple tu misión en la conversación. Marca cumplida o pasa. El organizador valida después.',choices=['Cumplida','Paso'],deadline=now()+max(60,r['seconds']))
  elif k=='roulette':
-  r.update(question=random.choice(PROMPTS[g]),active=ps[i%len(ps)],choices=['Hecho','Paso'])
+  r.update(question=draw(r,g,PROMPTS[g]),active=ps[i%len(ps)],choices=['Hecho','Paso'])
  elif k=='social':
-  r.update(question=(custom or PROMPTS[g])[i%len(custom or PROMPTS[g])],choices=[])
+  r.update(question=draw(r,g,custom or PROMPTS[g]),choices=[])
  elif k=='never':
-  r.update(question=(custom or PROMPTS[g])[i%len(custom or PROMPTS[g])],choices=['Me ha pasado','No me ha pasado','Prefiero no responder'])
+  r.update(question=draw(r,g,custom or PROMPTS[g]),choices=['Me ha pasado','No me ha pasado','Prefiero no responder'])
  elif k=='friends':
-  target=ps[i%len(ps)];r.update(question='Predice la respuesta de '+r['players'][target]['name']+': '+(custom or PROMPTS[g])[i%len(custom or PROMPTS[g])],target=target)
- else:r['question']=(custom or PROMPTS[g])[i%len(custom or PROMPTS[g])]
+  target=ps[i%len(ps)];r.update(question='Predice la respuesta de '+r['players'][target]['name']+': '+draw(r,g,custom or PROMPTS[g]),target=target)
+ else:r['question']=draw(r,g,custom or PROMPTS[g])
 def finish(r,msg):
  delay=20 if r.get('kind')=='mission' and r.get('claims') else r['resultSeconds']
  r.update(stage='result',deadline=now()+delay if r['auto'] else 0,result=msg)
@@ -161,11 +195,18 @@ def expected(r):
  ps=people(r,r.get('kind')=='wolf')
  k=r.get('kind')
  if r['stage']=='night':return [r['wolf']]
+ if k=='impostor' and r['stage']=='play':return [r['active']]
+ if k=='impostor' and r['stage']=='lastguess':return [r['spy']]
  if k in ('bomb','roulette'):return [r['active']]
  if k=='author' and r['stage']=='vote':return [p for p in ps if p!=r['author']]
  if k=='textvote' and r['stage']=='vote':return [p for p in ps if any(x!=p for x in r['texts'])]
  if k=='connections':return ps
  return ps
+def next_clue(r):
+ r['clueIndex']+=1
+ if r['clueIndex']>=len(r['clueOrder']):
+  reset_phase(r,'vote');r['question']='¿Quién es el impostor? Vota en secreto.'
+ else:r['active']=r['clueOrder'][r['clueIndex']];r['deadline']=now()+min(30,r['seconds'])
 def settle(r):
  k=r['kind'];sub=r['sub'];ps=people(r);stage=r['stage']
  if k in ('quiz','battle','auction','escape'):
@@ -175,17 +216,28 @@ def settle(r):
    if correct:winners.append(label(r,p))
    n=(v['bid'] if correct else -v['bid']) if k=='auction' else (3 if correct else -1) if k=='battle' else (2 if correct else 0)
    score(r,p,n)
+  if k in ('quiz','battle','escape'):
+   fastest=[p for p,v in sub.items() if norm(v['value'])==norm(r['answer'])]
+   if fastest:score(r,fastest[0],2)
   a=r['choices'][r['answer']] if isinstance(r['answer'],int) else r['answer']
-  finish(r,'Respuesta: '+a+'. Aciertos: '+(', '.join(winners) or 'ninguno'))
- elif k=='connections':finish(r,'Grupos: '+' / '.join(', '.join(g) for g in r['groups']))
+  finish(r,'Respuesta: '+a+'. Aciertos: '+(', '.join(winners) or 'ninguno')+(' · Más rápido: '+label(r,fastest[0])+' (+2)' if k in ('quiz','battle','escape') and fastest else ''))
+ elif k=='connections':finish(r,'Grupos: '+' / '.join(', '.join(g) for g in r['groups'])+(' · Orden de finalización: '+', '.join(label(r,p) for p in r['completed']) if r['completed'] else ''))
  elif k=='impostor':
+  spy=r['spy']
   if stage=='play':
-   r['texts']={p:v['value'] for p,v in sub.items()};reset_phase(r,'vote');r['question']='¿Quién es el impostor?';return
-  spy=r['spy'];hits=[p for p,v in sub.items() if v['value']==spy and p!=spy]
-  for p in hits:score(r,p,2)
-  if not hits:score(r,spy,3)
-  finish(r,'El impostor era '+label(r,spy)+'. '+str(len(hits))+' aciertos.')
- elif k=='bomb':finish(r,'Se agotó el tiempo de '+label(r,r['active'])+'. Palabras aceptadas: '+', '.join(r['used']))
+   r['texts'][r['active']]='(sin pista)';next_clue(r);return
+  if stage=='lastguess':
+   correct=norm(sub.get(spy,{}).get('value',''))==norm(r['secret'])
+   if correct:score(r,spy,3)
+   else:
+    for p in r['correctVoters']:score(r,p,2)
+   finish(r,'El impostor era '+label(r,spy)+'. Palabra: '+r['secret']+'. '+('¡Adivinó la palabra y gana 3 puntos!' if correct else 'No acertó: los votantes correctos ganan 2 puntos.'));return
+  hits=[p for p,v in sub.items() if v['value']==spy and p!=spy]
+  if len(hits)>len(ps)/2:
+   r['correctVoters']=hits;reset_phase(r,'lastguess',20);r['question']='La mayoría descubrió a '+label(r,spy)+'. Tiene una última oportunidad para adivinar la palabra secreta.';return
+  score(r,spy,3);finish(r,'El impostor era '+label(r,spy)+'. No hubo mayoría: gana 3 puntos. Palabra: '+r['secret'])
+ elif k=='bomb':
+  score(r,r['active'],-2);finish(r,'Se agotó el tiempo de '+label(r,r['active'])+' (−2 puntos). Palabras aceptadas: '+', '.join(r['used']))
  elif k=='wolf':
   if stage=='night':
    v=sub.get(r['wolf'],{}).get('value')
@@ -242,27 +294,39 @@ def settle(r):
  elif k=='never':
   finish(r,'Me ha pasado: '+str(sum(v['value']=='0' for v in sub.values()))+' · No: '+str(sum(v['value']=='1' for v in sub.values()))+' · Sin respuesta o paso: '+str(len(ps)-sum(v['value'] in ('0','1') for v in sub.values())))
 def tick(r):
- if r['stage'] in ('play','vote','night') and r['deadline']<=now():settle(r)
+ if r['stage'] in ('play','vote','night','lastguess') and r['deadline']<=now():settle(r)
  elif r['stage']=='result' and r['auto'] and r['deadline'] and r['deadline']<=now():start_round(r)
 def submit(r,t,data):
- require(r['stage'] in ('play','vote','night') and t in expected(r),'No es tu turno.')
+ require(r['stage'] in ('play','vote','night','lastguess') and t in expected(r),'No es tu turno.')
  k=r['kind'];v=clean(data.get('value',''),300);require(v,'Introduce una respuesta.')
  if k=='connections':
   words=[norm(x) for x in v.split(',')];require(len(words)==4 and len(set(words))==4,'Selecciona cuatro palabras distintas.')
   match=next((i for i,g in enumerate(r['groups']) if set(words)==set(map(norm,g))),None)
   require(match is not None,'No forman un grupo. Prueba otra combinación.')
   require(match not in r['solved'][t],'Ya resolviste ese grupo.');r['solved'][t].append(match);score(r,t,2)
+  if len(r['solved'][t])==4:
+   r['completed'].append(t);score(r,t,max(0,4-len(r['completed'])))
   if all(len(x)==4 for x in r['solved'].values()):settle(r)
   return
  if k=='bomb':
-  w=norm(v);require(w in list(map(norm,r['valid'])) and w not in r['used'],'Palabra no incluida en el banco o repetida.')
-  r['used'].append(w);score(r,t,1);ps=people(r);r['active']=ps[(ps.index(t)+1)%len(ps)];r['deadline']=now()+min(12,r['seconds']);return
+  w=norm(v)
+  if w=='__paso__':
+   score(r,t,-2);finish(r,label(r,t)+' pasó el turno (−2 puntos).');return
+  if w in r['used']:
+   score(r,t,-2);finish(r,label(r,t)+' repitió una palabra (−2 puntos).');return
+  require(w in list(map(norm,r['valid'])),'Palabra no reconocida por el banco. Prueba otra antes de que termine el tiempo.')
+  r['used'].append(w);score(r,t,1)
+  if len(set(r['used']))>=len(set(map(norm,r['valid']))):finish(r,'¡Categoría completada!');return
+  ps=people(r);r['active']=ps[(ps.index(t)+1)%len(ps)];r['deadline']=now()+min(12,r['seconds']);return
+ if k=='impostor' and r['stage']=='play':
+  require(re.fullmatch(r'[^\W\d_]+(?:-[^\W\d_]+)*',v,re.UNICODE),'Escribe una sola palabra.')
+  require(t==r['spy'] or norm(v)!=norm(r['secret']),'No reveles la palabra secreta.')
+  require(norm(v) not in [norm(x) for x in r['texts'].values()],'No repitas una pista.');r['texts'][t]=v;next_clue(r);return
  require(t not in r['sub'],'Ya has respondido.')
  opts=options(r,t)
  if opts:require(v in [x['v'] for x in opts],'Opción no válida.')
  if (r['stage']=='vote' and k in ('impostor','wolf','author','textvote','social')) or (r['stage']=='night' and k=='wolf') or (r['stage']=='play' and k=='social'):
   v=internal(r,v);require(v is not None,'Voto no válido.')
- if k=='impostor' and r['stage']=='play':require(re.fullmatch(r'[^\W\d_]+(?:-[^\W\d_]+)*',v,re.UNICODE),'Escribe una sola palabra.')
  bid=max(1,min(5,int(data.get('bid',1)))) if k=='auction' else 0
  r['sub'][t]=dict(value=v,bid=bid)
  if all(p in r['sub'] for p in expected(r)):settle(r)
@@ -288,8 +352,12 @@ def action(token,data,check_password,reserved=None):
   if op=='start':
    require(r['stage']=='lobby','Partida ya iniciada.');minimum=4 if 'wolf' in r['plan'] else 3 if any(CATALOG[g][2]=='impostor' for g in r['plan']) else 2
    require(len(r['players'])>=minimum,'Se necesitan '+str(minimum)+' jugadores.');start_round(r)
+  elif op=='replay':
+   require(r['stage']=='finish','Termina la partida antes de repetir.');ARCHIVE.append(summary(r));del ARCHIVE[:-60]
+   r.update(stage='lobby',round=0,rounds=r['initialRounds'],match=r['match']+1,matchDecks={},deadline=0,question='',result='',private={},sub={},votes={},solved={},used=[],claims=[],choices=[],kind=None,current=r['game'],locked=False)
+   for v in r['players'].values():v.update(points=0,alive=True)
   elif op=='next':require(r['stage']=='result' and data.get('round',r['round'])==r['round'],'La ronda ya ha cambiado o aún no ha terminado.');start_round(r)
-  elif op=='force':require(r['stage'] in ('play','vote','night'),'No hay fase activa.');settle(r)
+  elif op=='force':require(r['stage'] in ('play','vote','night','lastguess'),'No hay fase activa.');settle(r)
   elif op=='lock':r['locked']=not r['locked']
   elif op=='close':close(r)
   elif op=='kick':
@@ -303,10 +371,12 @@ def state(token):
  if admin(token):return dict(admin=True,catalog=catalog(),rooms=[summary(r) for r in ROOMS.values()],archive=ARCHIVE)
  if token not in TOKENS:return {'guest':True}
  r=room(token);host=ishost(r,token);k=r.get('kind');stage=r['stage'];player=token in r['players']
- out=summary(r);out.update(host=host,player=player,auto=r['auto'],current=CATALOG[r['current']][1],kind=k,question=r['question'],deadline=r['deadline'],result=r['result'],total=r['rounds'],answered=token in r['sub'],responseCount=len(r['sub']),eligible=player and stage in ('play','vote','night') and token in expected(r) and (k!='connections' or len(r['solved'].get(token,[]))<4),me=label(r,token) if player else '',private=r['private'].get(token,''),options=options(r,token) if player and stage in ('play','vote','night') and token in expected(r) else [],serverTime=now())
- if k=='impostor' and stage=='vote':out['clues']=[dict(name=label(r,p),text=v) for p,v in r['texts'].items()]
+ out=summary(r);out.update(host=host,player=player,match=r['match'],auto=r['auto'],current=CATALOG[r['current']][1],kind=k,question=r['question'],deadline=r['deadline'],result=r['result'],total=r['rounds'],answered=token in r['sub'],responseCount=len(r['sub']),eligible=player and stage in ('play','vote','night','lastguess') and token in expected(r) and (k!='connections' or len(r['solved'].get(token,[]))<4),me=label(r,token) if player else '',private=r['private'].get(token,''),options=options(r,token) if player and stage in ('play','vote','night','lastguess') and token in expected(r) else [],serverTime=now())
+ if k=='impostor' and stage in ('play','vote','lastguess','result'):
+  out['clues']=[dict(name=label(r,p),text=v) for p,v in r['texts'].items()]
+  if stage=='play':out['active']=label(r,r['active'])
  if k=='bomb' and stage=='play':out.update(active=label(r,r['active']),used=r['used'])
- if k=='connections':out['solved']=len(r['solved'].get(token,[]))
+ if k=='connections':out['solved']=len(r['solved'].get(token,[]));out['completedCount']=len(r.get('completed',[]))
  if k=='wolf':out['alive']=[label(r,p) for p in people(r,True)]
  if host:
   out.update(pin=r['pin'],locked=r['locked'],playerIds=[dict(id=pub(r,p),name=label(r,p)) for p in people(r)],claims=[dict(id=pub(r,p),name=label(r,p),mission=r['private'].get(p,'')) for p in r.get('claims',[]) if stage=='result'])

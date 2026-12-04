@@ -17,9 +17,9 @@ def check_admin(password):
   ADMIN_FAILURES.append(now)
   raise ValueError('Contraseña de administrador incorrecta.')
  ADMIN_FAILURES.clear()
-def new_state(): return dict(players=[],stage='lobby',turn=0,phase=1,history=[],answers={},pending=None,deadline=0,used=[],result='',cont=False,mode='manual',aiReady=False,rounds=1,seconds=180,guessSeconds=30,threshold=.65,maxClues=10,category='mix',secret=None,choices=[],qualified=False,auto=True,resultSeconds=8,selectSeconds=30)
+def new_state(): return dict(players=[],stage='lobby',turn=0,phase=1,history=[],answers={},pending=None,deadline=0,used=[],offered=[],result='',cont=False,mode='manual',aiReady=False,rounds=1,seconds=180,guessSeconds=30,threshold=.52,maxClues=10,category='mix',secret=None,choices=[],qualified=False,auto=True,resultSeconds=8,selectSeconds=30)
 def scale(c,t):
- c=max(0,min(1,c));return round(95*c/t if c<=t else 95+5*(c-t)/(1-t),1)
+ c=max(0,min(1,c));return min(94.9,round(95*(c/t)**1.2,1)) if c<t else round(95+5*(c-t)/(1-t),1)
 def norm(x): return ''.join(c for c in unicodedata.normalize('NFD',x.strip().lower()) if unicodedata.category(c)!='Mn')
 def require(ok,msg):
  if not ok: raise ValueError(msg)
@@ -27,10 +27,16 @@ def active(): return S['players'][S['turn']%len(S['players'])] if S['players'] e
 def prepare():
  if S['turn']>=len(S['players'])*S['rounds']:
   S.update(stage='finish',secret=None,choices=[],deadline=0,pending=None); return
- pool=list(dict.fromkeys(sum(BANK.values(),[]))) if S['category']=='mix' else BANK[S['category']]
- fresh=[w for w in pool if w not in S['used']]
- if len(fresh)<5: S['used']=[]; fresh=pool
- S.update(stage='select',phase=1,secret=None,choices=random.sample(fresh,5),history=[],answers={},pending=None,deadline=time.time()+S['selectSeconds'] if S['auto'] else 0,result='',cont=False,qualified=False)
+ rawpool=sum(BANK.values(),[]) if S['category']=='mix' else BANK[S['category']]
+ pool=list({norm(w):w for w in rawpool}.values())
+ seen={norm(w) for w in S['offered']};fresh=[w for w in pool if norm(w) not in seen]
+ if len(fresh)>=5:choices=random.sample(fresh,5)
+ else:
+  choices=fresh[:];keys={norm(w) for w in pool};S['offered']=[w for w in S['offered'] if norm(w) not in keys]
+  # Finish the old deck; refill without repeating a word on this selection screen.
+  choices+=random.sample([w for w in pool if w not in choices],5-len(choices));random.shuffle(choices)
+ S['offered'].extend(choices)
+ S.update(stage='select',phase=1,secret=None,choices=choices,history=[],answers={},pending=None,deadline=time.time()+S['selectSeconds'] if S['auto'] else 0,result='',cont=False,qualified=False)
 def start_phase(): S.update(stage='clue',deadline=time.time()+S['seconds'],answers={},pending=None,qualified=False,result='')
 def guess(qualified): S.update(stage='guess',deadline=time.time()+S['guessSeconds'],qualified=qualified,pending=None,answers={})
 def resolve():
@@ -38,7 +44,8 @@ def resolve():
  cont=False
  if winners:
   for p in winners:p['points']+=1
-  msg=', '.join(p['name'] for p in winners)+' acierta(n): +1 punto cada uno.'
+  first=next(p for t in S['answers'] for p in winners if p['id']==t);first['points']+=1
+  msg=', '.join(p['name'] for p in winners)+' acierta(n): +1 punto cada uno. Más rápido: '+first['name']+' (+1 extra).'
  elif S['qualified']:
   active()['points']+=S['phase'];msg=f"Nadie acierta. {active()['name']} gana {S['phase']} punto(s).";cont=S['phase']<3
  else:msg='Nadie acierta. No se alcanzó el 95 %: no hay puntos.'
@@ -76,7 +83,7 @@ def act(token,data):
  if op in ('start','score','next','force','reset','kick','manual','ready','practiceScore','practiceError','threshold'):require(teacher,'Solo el profesor puede realizar esta acción.')
  if op=='ready':S['aiReady']=bool(data.get('ready'))
  elif op=='threshold':
-  require(stage in ('lobby','finish'),'Solo antes o después de una partida.');S['threshold']=max(.35,min(.9,float(data.get('threshold',.65))))
+  require(stage in ('lobby','finish'),'Solo antes o después de una partida.');S['threshold']=max(.35,min(.9,float(data.get('threshold',.52))))
  elif op=='practice':
   require(teacher or me,'Entra en la sala primero.');require(stage in ('lobby','finish'),'La práctica está disponible antes y después de la partida.');require(S['aiReady'],'El profesor debe cargar la IA.');require(not any(j['owner']==token and j['status']=='pending' for j in PRACTICE.values()),'Espera al resultado anterior.');target=str(data.get('target','')).strip();word=str(data.get('word','')).strip();require(all(0<len(w)<=50 and re.fullmatch(r'[^\W\d_]+(?:-[^\W\d_]+)*',w,re.UNICODE) for w in (target,word)),'Introduce dos palabras válidas.');require(len(PRACTICE)<500,'Se ha alcanzado el límite de pruebas. Borra el historial.');ident=secrets.token_hex(8);PRACTICE[ident]=dict(id=ident,owner=token,target=target,word=word,threshold=S['threshold'],status='pending',created=time.time())
  elif op in ('practiceScore','practiceError'):
@@ -89,7 +96,7 @@ def act(token,data):
   for ident in list(PRACTICE):
    if PRACTICE[ident]['owner']==token:del PRACTICE[ident]
  elif op=='start':
-  require(stage=='lobby' and len(S['players'])>=2,'Se necesitan al menos dos alumnos.');cat=data.get('category','mix');require(cat=='mix' or cat in BANK,'Categoría incorrecta.');mode=data.get('mode');require(mode in ('ai','manual'),'Selecciona el modo.');require(mode!='ai' or S['aiReady'],'Carga primero la IA.');require(not any(j['status']=='pending' for j in PRACTICE.values()),'Hay una práctica pendiente.');S.update(category=cat,mode=mode,rounds=max(1,min(5,int(data.get('rounds',1)))),seconds=max(15,min(600,int(data.get('seconds',180)))),guessSeconds=max(10,min(120,int(data.get('guessSeconds',30)))),threshold=max(.35,min(.9,float(data.get('threshold',.65)))),maxClues=10,auto=data.get('auto',True) is not False,turn=0,used=[]);prepare()
+  require(stage=='lobby' and len(S['players'])>=2,'Se necesitan al menos dos alumnos.');cat=data.get('category','mix');require(cat=='mix' or cat in BANK,'Categoría incorrecta.');mode=data.get('mode');require(mode in ('ai','manual'),'Selecciona el modo.');require(mode!='ai' or S['aiReady'],'Carga primero la IA.');require(not any(j['status']=='pending' for j in PRACTICE.values()),'Hay una práctica pendiente.');S.update(category=cat,mode=mode,rounds=max(1,min(5,int(data.get('rounds',1)))),seconds=max(15,min(600,int(data.get('seconds',180)))),guessSeconds=max(10,min(120,int(data.get('guessSeconds',30)))),threshold=max(.35,min(.9,float(data.get('threshold',.52)))),maxClues=10,auto=data.get('auto',True) is not False,turn=0,used=[]);prepare()
  elif op=='select':
   require(own and stage=='select','No es tu turno.');w=data.get('word');require(w in S['choices'],'Palabra no válida.');S['secret']=w;S['used'].append(w);start_phase()
  elif op=='clue':
