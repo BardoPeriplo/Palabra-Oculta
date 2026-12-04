@@ -3,12 +3,14 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import json, random, secrets, time, threading, unicodedata, re, math, os
 import periplo
+import semantica
 ROOT=Path(__file__).resolve().parent
 BANK=json.loads((ROOT/'palabras.json').read_text(encoding='utf-8'))
 LOCK=threading.RLock(); ROOMS={}; TOKENS={}; HOST=None; PRACTICE={}; S=None
 ADMIN_PASSWORD=os.environ.get('ADMIN_PASSWORD','')
 ADMIN_FAILURES=[]
 GLOBAL_WORDS=[]
+SEMANTIC_CORRECTIONS={}
 def check_admin(password):
  require(len(ADMIN_PASSWORD)>=12,'El administrador debe configurar ADMIN_PASSWORD en Render (mínimo 12 caracteres).')
  now=time.monotonic()
@@ -21,7 +23,7 @@ def check_admin(password):
 def new_state(): return dict(players=[],stage='lobby',turn=0,phase=1,history=[],answers={},pending=None,deadline=0,used=[],offered=[],result='',cont=False,mode='manual',aiReady=False,rounds=1,seconds=180,guessSeconds=30,threshold=.52,maxClues=10,category='mix',secret=None,choices=[],qualified=False,auto=True,resultSeconds=8,selectSeconds=30)
 def scale(c,t):
  c=max(0,min(1,c));return min(94.9,round(95*(c/t)**1.2,1)) if c<t else round(95+5*(c-t)/(1-t),1)
-def norm(x): return ''.join(c for c in unicodedata.normalize('NFD',x.strip().lower()) if unicodedata.category(c)!='Mn')
+def norm(x):return semantica.norm(x)
 def require(ok,msg):
  if not ok: raise ValueError(msg)
 def active(): return S['players'][S['turn']%len(S['players'])] if S['players'] else None
@@ -44,7 +46,7 @@ def prepare():
 def start_phase(): S.update(stage='clue',deadline=time.time()+S['seconds'],answers={},pending=None,qualified=False,result='')
 def guess(qualified): S.update(stage='guess',deadline=time.time()+S['guessSeconds'],qualified=qualified,pending=None,answers={})
 def resolve():
- winners=[p for p in S['players'] if p is not active() and norm(S['answers'].get(p['id'],''))==norm(S['secret'])]
+ winners=[p for p in S['players'] if p is not active() and semantica.same_word(S['answers'].get(p['id'],''),S['secret'])]
  cont=False
  if winners:
   for p in winners:p['points']+=1
@@ -76,6 +78,8 @@ def view(token):
  if (own or teacher) and S['secret']:d['secret']=S['secret']
  if S['stage']=='result' and not S['cont']:d['secret']=S['secret']
  if teacher:
+  d['correctionsCount']=len(SEMANTIC_CORRECTIONS)
+  if S['stage'] in ('lobby','finish'):d['corrections']=[dict(target=k[0],word=k[1],score=v) for k,v in sorted(SEMANTIC_CORRECTIONS.items())]
   d['pending']=S['pending'];d['practiceJobs']=[dict(id=j['id'],target=j['target'],word=j['word'],threshold=j['threshold']) for j in PRACTICE.values() if j['status']=='pending'][:1]
  d['practice']=[{k:v for k,v in j.items() if k!='owner'} for j in PRACTICE.values() if j['owner']==token] if authorized else []
  if not teacher:d['waitingScore']=bool(S['pending'])
@@ -84,17 +88,30 @@ def act(token,data):
  op=data.get('op'); teacher=token==HOST;me=next((p for p in S['players'] if p['id']==token),None);own=me is not None and me is active(); stage=S['stage']
  if op=='join':
   require(stage=='lobby','La partida ya ha empezado.');require(len(S['players'])<12,'Sala llena.');name=str(data.get('name','')).strip()[:40];require(name and not any(norm(p['name'])==norm(name) for p in S['players']),'Elige un nombre distinto.');t=secrets.token_urlsafe(24);S['players'].append(dict(id=t,name=name,points=0));return {'token':t}
- if op in ('start','score','next','force','reset','kick','manual','ready','practiceScore','practiceError','threshold'):require(teacher,'Solo el profesor puede realizar esta acción.')
+ if op in ('start','score','next','force','reset','kick','manual','ready','practiceScore','practiceError','threshold','semanticCorrection','semanticImport','semanticDelete'):require(teacher,'Solo el profesor puede realizar esta acción.')
  if op=='ready':S['aiReady']=bool(data.get('ready'))
  elif op=='threshold':
   require(stage in ('lobby','finish'),'Solo antes o después de una partida.');S['threshold']=max(.35,min(.9,float(data.get('threshold',.52))))
+ elif op in ('semanticCorrection','semanticImport','semanticDelete'):
+  require(stage in ('lobby','finish'),'Corrige el motor antes o después de jugar.')
+  if op=='semanticDelete':
+   k,_=semantica.correction(data.get('target'),data.get('word'),0);SEMANTIC_CORRECTIONS.pop(k,None)
+  else:
+   items=data.get('items') if op=='semanticImport' else [data]
+   require(isinstance(items,list) and 1<=len(items)<=10,'Importa un máximo de 10 relaciones por petición.')
+   updates={}
+   for item in items:
+    require(isinstance(item,dict),'Relación no válida.')
+    k,v=semantica.correction(item.get('target'),item.get('word'),item.get('score'));updates[k]=v
+   require(len(set(SEMANTIC_CORRECTIONS)|set(updates))<=1000,'Límite de 1000 correcciones.')
+   SEMANTIC_CORRECTIONS.update(updates)
  elif op=='practice':
   require(teacher or me,'Entra en la sala primero.');require(stage in ('lobby','finish'),'La práctica está disponible antes y después de la partida.');require(S['aiReady'],'El profesor debe cargar la IA.');require(not any(j['owner']==token and j['status']=='pending' for j in PRACTICE.values()),'Espera al resultado anterior.');target=str(data.get('target','')).strip();word=str(data.get('word','')).strip();require(all(0<len(w)<=50 and re.fullmatch(r'[^\W\d_]+(?:-[^\W\d_]+)*',w,re.UNICODE) for w in (target,word)),'Introduce dos palabras válidas.');require(len(PRACTICE)<500,'Se ha alcanzado el límite de pruebas. Borra el historial.');ident=secrets.token_hex(8);PRACTICE[ident]=dict(id=ident,owner=token,target=target,word=word,threshold=S['threshold'],status='pending',created=time.time())
  elif op in ('practiceScore','practiceError'):
   j=PRACTICE.get(data.get('id'));require(j and j['status']=='pending','Prueba no disponible.');
   if op=='practiceError':j.update(status='error')
   else:
-   raw=float(data.get('raw'));require(math.isfinite(raw) and -1.001<=raw<=1.001,'Similitud inválida.');j.update(status='done',raw=round(raw,5),score=scale(raw,j['threshold']))
+   raw=float(data.get('raw'));require(math.isfinite(raw) and -1.001<=raw<=1.001,'Similitud inválida.');v,source=semantica.evaluate(j['target'],j['word'],raw,j['threshold'],SEMANTIC_CORRECTIONS);j.update(status='done',raw=round(raw,5),score=v,source=source)
  elif op=='clearPractice':
   require(teacher or me,'Entra en la sala primero.');
   for ident in list(PRACTICE):
@@ -104,13 +121,13 @@ def act(token,data):
  elif op=='select':
   require(own and stage=='select','No es tu turno.');w=data.get('word');require(w in S['choices'],'Palabra no válida.');S['secret']=w;S['used'].append(w);start_phase()
  elif op=='clue':
-  require(own and stage=='clue' and not S['pending'] and time.time()<S['deadline'],'No puedes enviar una pista ahora.');w=str(data.get('word','')).strip();require(len(w)<=50 and re.fullmatch(r'[^\W\d_]+(?:-[^\W\d_]+)*',w,re.UNICODE),'Escribe una sola palabra.');require(norm(w)!=norm(S['secret']),'No puedes escribir la palabra secreta.');require(all(norm(w)!=norm(c['word']) for c in S['history']),'Pista repetida.');S['pending']=dict(id=secrets.token_hex(8),word=w)
+  require(own and stage=='clue' and not S['pending'] and time.time()<S['deadline'],'No puedes enviar una pista ahora.');w=str(data.get('word','')).strip();require(len(w)<=50 and re.fullmatch(r'[^\W\d_]+(?:-[^\W\d_]+)*',w,re.UNICODE),'Escribe una sola palabra.');require(not semantica.same_word(w,S['secret']),'No puedes escribir la palabra secreta ni su plural.');require(not semantica.obvious_derivative(w,S['secret']),'No uses diminutivos o derivados demasiado evidentes.');require(all(not semantica.same_word(w,c['word']) for c in S['history']),'Pista repetida o variante de una anterior.');S['pending']=dict(id=secrets.token_hex(8),word=w)
  elif op=='score':
-  p=S['pending'];require(stage=='clue' and p and p['id']==data.get('id'),'Pista ya procesada.');raw=None
+  p=S['pending'];require(stage=='clue' and p and p['id']==data.get('id'),'Pista ya procesada.');raw=None;source='manual'
   if S['mode']=='ai':
-   raw=float(data.get('raw'));require(math.isfinite(raw) and -1.001<=raw<=1.001,'Similitud inválida.');v=scale(raw,S['threshold'])
+   raw=float(data.get('raw'));require(math.isfinite(raw) and -1.001<=raw<=1.001,'Similitud inválida.');v,source=semantica.evaluate(S['secret'],p['word'],raw,S['threshold'],SEMANTIC_CORRECTIONS)
   else:v=float(data.get('score'))
-  require(math.isfinite(v) and 0<=v<=100,'Porcentaje no válido.');S['history'].append(dict(word=p['word'],score=round(v,1),phase=S['phase'],raw=round(raw,5) if raw is not None else None));S['pending']=None
+  require(math.isfinite(v) and 0<=v<=100,'Porcentaje no válido.');S['history'].append(dict(word=p['word'],score=round(v,1),phase=S['phase'],raw=round(raw,5) if raw is not None else None,source='motor híbrido' if raw is not None else source));S['pending']=None
   if v>=95:guess(True)
   elif time.time()>=S['deadline'] or sum(c['phase']==S['phase'] for c in S['history'])>=S['maxClues']:guess(False)
  elif op=='answer':
