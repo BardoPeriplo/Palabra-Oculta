@@ -4,6 +4,7 @@ from urllib.parse import urlparse, parse_qs
 import json, random, secrets, time, threading, unicodedata, re, math, os
 import periplo
 import semantica
+import qrcode
 ROOT=Path(__file__).resolve().parent
 BANK=json.loads((ROOT/'palabras.json').read_text(encoding='utf-8'))
 LOCK=threading.RLock(); ROOMS={}; TOKENS={}; HOST=None; PRACTICE={}; S=None
@@ -200,6 +201,15 @@ class Handler(BaseHTTPRequestHandler):
      bind_room(code);tick();out=view(self.token());out['code']=code
      if out.get('teacher'):out['locked']=ROOMS[code]['locked']
    self.send(out)
+  elif path=='/invite-qr':
+   code=parse_qs(parsed.query).get('code',[''])[0].upper()
+   if not re.fullmatch(r'[A-HJ-NP-Z2-9]{6}',code):self.send({'error':'Código inválido'},400);return
+   url='https://palabra-oculta.onrender.com/?g='+code
+   qr=qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M,border=4)
+   qr.add_data(url);qr.make(fit=True);matrix=qr.get_matrix();n=len(matrix)
+   pixels=''.join(f'M{x},{y}h1v1h-1z' for y,row in enumerate(matrix) for x,black in enumerate(row) if black)
+   svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {n} {n}" shape-rendering="crispEdges"><rect width="{n}" height="{n}" fill="white"/><path d="{pixels}" fill="black"/></svg>'
+   self.send(svg.encode(),typ='image/svg+xml')
   elif path=='/health':self.send({'ok':True})
   elif path in ('/','/palabra','/estilo.css'):
    f=ROOT/('estilo.css' if path=='/estilo.css' else 'index.html' if path=='/palabra' or 'room' in parse_qs(parsed.query) else 'periplo.html')

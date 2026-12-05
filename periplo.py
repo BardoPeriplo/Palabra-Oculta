@@ -1,12 +1,18 @@
 import time, secrets, random, re, unicodedata
+from pathlib import Path
+import json
+import codigo_secreto
 # All state is volatile; the caller holds the main server lock.
 ADMINS={}; ROOMS={}; TOKENS={}; ARCHIVE=[]; GLOBAL_DECKS={}
+CS_BANK=json.loads((Path(__file__).resolve().parent/'palabras.json').read_text(encoding='utf-8'))
+CS_WORDS=list({codigo_secreto.norm(w):w for w in sum(CS_BANK.values(),[]) if re.fullmatch(r'[^\W\d_]+',w,re.UNICODE)}.values())
 CATALOG={
 'quiz':('aula','Gran concurso','quiz'),
 'battle':('aula','Batalla de conocimientos','battle'),
 'auction':('aula','La subasta','auction'),
 'escape':('aula','Escape room digital','escape'),
 'connections':('aula','Conexiones','connections'),
+'codesecret':('aula','Código Secreto','codesecret'),
 'impostor':('aula','El impostor','impostor'),
 'bomb':('aula','La bomba','bomb'),
 'infiltrado':('amigos','El infiltrado','impostor'),
@@ -137,13 +143,13 @@ def create(data,reserved=None):
  c,n,k=CATALOG[g];plan=data.get('plan',[])
  if k=='tournament':
   if g=='devil':plan=['quiz','impostor','connections','betray','bomb']
-  require(isinstance(plan,list) and 1<=len(plan)<=12 and all(x in CATALOG and CATALOG[x][2] not in ('tournament','wolf') for x in plan),'Selecciona de 1 a 12 pruebas.')
+  require(isinstance(plan,list) and 1<=len(plan)<=12 and all(x in CATALOG and CATALOG[x][2] not in ('tournament','wolf','codesecret') for x in plan),'Selecciona de 1 a 12 pruebas.')
   if any(CATALOG[x][0]=='fiesta' for x in plan):c='fiesta'
  else:plan=[g]
  code=''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
  while code in ROOMS or code in (reserved or {}):code=''.join(secrets.choice('ABCDEFGHJKLMNPQRSTUVWXYZ23456789') for _ in range(6))
  host=key()
- rounds=1 if k=='mission' else max(1,min(12,int(data.get('rounds',5))))
+ rounds=1 if k in ('mission','codesecret') else max(1,min(12,int(data.get('rounds',5))))
  promptmode=data.get('promptMode','auto');require(promptmode in ('auto','choose'),'Modo de preguntas inválido.')
  quizcat=data.get('quizCategory','mix');require(quizcat in QUIZ_CATEGORIES,'Categoría no válida.')
  custom=clean(data.get('custom',''),6000).splitlines()
@@ -162,7 +168,11 @@ def start_round(r):
  reset_phase(r,'play')
  i=r['round']-1;ps=people(r)
  custom=r['custom']
- if k in ('quiz','battle','auction'):
+ if k=='codesecret':
+  words=[]
+  for _ in range(25):words.append(draw(r,'codesecret',[w for w in CS_WORDS if not any(codigo_secreto.same_word(w,x) for x in words)],codigo_secreto.norm))
+  codigo_secreto.start(r,words)
+ elif k in ('quiz','battle','auction'):
   pool=quiz_pool(r['quizCategory'],custom);q,opts,answer=draw(r,'quiz',pool,lambda x:norm(x[0]));order=list(range(len(opts)));random.shuffle(order);r.update(question=q,choices=[opts[j] for j in order],answer=order.index(answer))
  elif k=='escape':
   q,a=draw(r,'escape',ESCAPE+ESCAPE_GENERATED);r.update(question=q,answer=a)
@@ -394,6 +404,8 @@ def action(token,data,check_password,reserved=None):
   t=key();TOKENS[t]=code;r['players'][t]=dict(name=name,points=0,alive=True,public=secrets.token_hex(8));return dict(token=t,code=code)
  r=room(token)
  if op=='submit':require(token in r['players'],'Solo jugadores.');submit(r,token,data)
+ elif op in ('csClue','csGuess','csPass'):
+  require(r.get('kind')=='codesecret' and token in r['players'],'Solo jugadores de Código Secreto.');codigo_secreto.action(r,token,data)
  elif op=='negotiate':
   require(token in r['players'] and r.get('kind')=='betray' and r['stage']=='negotiate','No se puede negociar ahora.')
   message=clean(data.get('message',''),160);require(message,'Escribe una propuesta.')
@@ -402,7 +414,7 @@ def action(token,data,check_password,reserved=None):
  else:
   require(ishost(r,token),'Solo el administrador.')
   if op=='start':
-   require(r['stage']=='lobby','Partida ya iniciada.');minimum=4 if 'wolf' in r['plan'] else 3 if any(CATALOG[g][2]=='impostor' for g in r['plan']) else 2
+   require(r['stage']=='lobby','Partida ya iniciada.');minimum=4 if any(g in ('wolf','codesecret') for g in r['plan']) else 3 if any(CATALOG[g][2]=='impostor' for g in r['plan']) else 2
    require(len(r['players'])>=minimum,'Se necesitan '+str(minimum)+' jugadores.');start_round(r)
   elif op=='prompt':
    require(r['stage']=='prompt' and r['current'] in ('likely','never'),'No se está eligiendo pregunta.')
@@ -442,6 +454,8 @@ def state(token):
   if stage=='play':out['active']=label(r,r['active'])
  if k=='bomb' and stage=='play':out.update(active=label(r,r['active']),used=r['used'])
  if k=='connections':out['solved']=len(r['solved'].get(token,[]));out['completedCount']=len(r.get('completed',[]))
+ if k=='codesecret' and stage in ('codeplay','result','finish'):
+  out['cs']=codigo_secreto.view(r,token)
  if k=='wolf':out['alive']=[label(r,p) for p in people(r,True)]
  if k=='mission':
   out['missionStatus']=r['sub'].get(token,{}).get('value','')
