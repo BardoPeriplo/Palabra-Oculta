@@ -21,7 +21,7 @@ def check_admin(password):
   ADMIN_FAILURES.append(now)
   raise ValueError('Contraseña de administrador incorrecta.')
  ADMIN_FAILURES.clear()
-def new_state(): return dict(players=[],stage='lobby',turn=0,phase=1,history=[],answers={},pending=None,deadline=0,used=[],offered=[],result='',cont=False,mode='manual',aiReady=False,rounds=1,seconds=180,guessSeconds=30,threshold=.52,maxClues=10,category='mix',secret=None,choices=[],qualified=False,auto=True,resultSeconds=8,selectSeconds=30)
+def new_state(): return dict(players=[],stage='lobby',turn=0,phase=1,history=[],answers={},attempts=[],pending=None,deadline=0,used=[],offered=[],result='',cont=False,mode='manual',aiReady=False,rounds=1,seconds=180,guessSeconds=30,threshold=.52,maxClues=10,category='mix',secret=None,choices=[],qualified=False,auto=True,resultSeconds=8,selectSeconds=30)
 def scale(c,t):
  c=max(0,min(1,c));return min(94.9,round(95*(c/t)**1.2,1)) if c<t else round(95+5*(c-t)/(1-t),1)
 def norm(x):return semantica.norm(x)
@@ -43,7 +43,9 @@ def prepare():
    fresh=[w for w in avail if norm(w) not in seen] or avail
   word=random.choice(fresh);choices.append(word);GLOBAL_WORDS.append(norm(word));S['offered'].append(word)
  del S['offered'][:-3000]
- S.update(stage='select',phase=1,secret=None,choices=choices,history=[],answers={},pending=None,deadline=time.time()+S['selectSeconds'] if S['auto'] else 0,result='',cont=False,qualified=False)
+ S.update(stage='select',phase=1,secret=None,choices=choices,history=[],answers={},attempts=[],pending=None,deadline=time.time()+S['selectSeconds'] if S['auto'] else 0,result='',cont=False,qualified=False)
+def previous_attempt(word):
+ return any(semantica.same_word(word,a['word']) for a in S['attempts'] if not a['correct'])
 def start_phase(): S.update(stage='clue',deadline=time.time()+S['seconds'],answers={},pending=None,qualified=False,result='')
 def guess(qualified): S.update(stage='guess',deadline=time.time()+S['guessSeconds'],qualified=qualified,pending=None,answers={})
 def resolve():
@@ -76,6 +78,10 @@ def view(token):
  d={k:S[k] for k in ('stage','turn','phase','history','deadline','result','cont','qualified','mode','threshold','rounds','aiReady','auto')};d.update(teacher=teacher,joined=me is not None,me=me['name'] if me else '',own=own,active=a['name'] if a and S['stage'] not in ('lobby','finish') else '',players=[dict(name=p['name'],points=p['points'],active=p is a and S['stage'] not in ('lobby','finish')) for p in S['players']],total=len(S['players'])*S['rounds'],answered=me is not None and token in S['answers'],answerCount=len(S['answers']),serverTime=time.time())
  if not authorized:return dict(stage=S['stage'],joined=False,teacher=False,players=[])
  if own and S['stage']=='select':d['choices']=S['choices']
+ if S['stage'] in ('clue','guess','result'):
+  # Correct guesses stay private until the word is revealed; wrong guesses remain visible across phases.
+  reveal=S['stage']=='result' and not S['cont']
+  d['attempts']=[dict(name=a['name'],word=a['word'],phase=a['phase'],correct=a['correct']) for a in S['attempts'] if not a['correct'] or reveal or teacher or own]
  if (own or teacher) and S['secret']:d['secret']=S['secret']
  if S['stage']=='result' and not S['cont']:d['secret']=S['secret']
  if teacher:
@@ -132,7 +138,12 @@ def act(token,data):
   if v>=95:guess(True)
   elif time.time()>=S['deadline'] or sum(c['phase']==S['phase'] for c in S['history'])>=S['maxClues']:guess(False)
  elif op=='answer':
-  require(me and not own and stage=='guess' and token not in S['answers'],'No puedes responder ahora.');S['answers'][token]=str(data.get('word','')).strip()[:80]
+  require(me and not own and stage=='guess' and token not in S['answers'],'No puedes responder ahora.')
+  w=str(data.get('word','')).strip()[:80];require(bool(w),'Escribe una respuesta.')
+  require(not previous_attempt(w),'Esa palabra ya se ha probado. Elige otra; conservas tu intento.')
+  correct=semantica.same_word(w,S['secret'])
+  S['answers'][token]=w
+  S['attempts'].append(dict(name=me['name'],word=w,phase=S['phase'],correct=correct))
   if len(S['answers'])==len(S['players'])-1:resolve()
  elif op=='force':
   require(stage in ('clue','guess'),'No disponible.');guess(False) if stage=='clue' else resolve()
@@ -143,7 +154,7 @@ def act(token,data):
  elif op=='kick':
   require(stage=='lobby','Solo en la sala de espera.');S['players'][:]=[p for p in S['players'] if p['name']!=data.get('name')]
  elif op=='reset':
-  S.update(stage='lobby',turn=0,phase=1,secret=None,choices=[],history=[],answers={},pending=None,deadline=0,result='',used=[]);[p.update(points=0) for p in S['players']]
+  S.update(stage='lobby',turn=0,phase=1,secret=None,choices=[],history=[],answers={},attempts=[],pending=None,deadline=0,result='',used=[]);[p.update(points=0) for p in S['players']]
  else:raise ValueError('Acción desconocida.')
  return {'ok':True}
 def bind_room(code):
