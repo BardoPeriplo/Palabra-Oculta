@@ -268,11 +268,19 @@ def settle(r):
    if correct:score(r,spy,3)
    else:
     for p in r['correctVoters']:score(r,p,2)
-   finish(r,'El impostor era '+label(r,spy)+'. Palabra: '+r['secret']+'. '+('¡Adivinó la palabra y gana 3 puntos!' if correct else 'No acertó: los votantes correctos ganan 2 puntos.'));return
+   finish(r,'El '+('infiltrado' if r['current']=='infiltrado' else 'impostor')+' era '+label(r,spy)+'. Palabra: '+r['secret']+'. '+('¡Adivinó la palabra y gana 3 puntos!' if correct else 'No acertó: los votantes correctos ganan 2 puntos.'));return
+  counts={}
+  for voter,v in sub.items():
+   candidate=v['value']
+   if voter in ps and candidate in ps and candidate!=voter:counts[candidate]=counts.get(candidate,0)+1
+  leaders=[p for p,n in counts.items() if n==max(counts.values())] if counts else []
   hits=[p for p,v in sub.items() if v['value']==spy and p!=spy]
-  if len(hits)>len(ps)/2:
-   r['correctVoters']=hits;reset_phase(r,'lastguess',20);r['question']='La mayoría descubrió a '+label(r,spy)+'. Tiene una última oportunidad para adivinar la palabra secreta.';return
-  score(r,spy,3);finish(r,'El impostor era '+label(r,spy)+'. No hubo mayoría: gana 3 puntos. Palabra: '+r['secret'])
+  role='infiltrado' if r['current']=='infiltrado' else 'impostor'
+  detail='Votos: '+(', '.join(label(r,p)+': '+str(n) for p,n in sorted(counts.items(),key=lambda x:-x[1])) or 'ninguno')
+  if leaders==[spy]:
+   r['correctVoters']=hits;reset_phase(r,'lastguess',20);r['question']=detail+' · El '+role+' fue el más votado: '+label(r,spy)+'. Tiene 20 segundos para adivinar la palabra secreta.';return
+  reason='Empate en el primer puesto' if len(leaders)>1 else 'Sin votos' if not leaders else 'El más votado fue '+label(r,leaders[0])
+  score(r,spy,3);finish(r,detail+' · '+reason+'. El '+role+' era '+label(r,spy)+' y gana 3 puntos. Palabra: '+r['secret'])
  elif k=='bomb':
   score(r,r['active'],-2);finish(r,'Se agotó el tiempo de '+label(r,r['active'])+' (−2 puntos). Palabras aceptadas: '+', '.join(r['used']))
  elif k=='wolf':
