@@ -184,7 +184,7 @@ def start_round(r):
   r['solved']={p:[] for p in ps};r['completed']=[]
  elif k=='impostor':
   pair=draw(r,'impostorWords',WORDS);a,b=random.sample(pair,2);spy=draw(r,'spy',ps);order=ps[:];random.shuffle(order);r.update(spy=spy,secret=a,clueOrder=order,clueIndex=0,texts={},active=order[0],question='Por turnos: da una pista de una sola palabra. Escucha las pistas anteriores.',deadline=now()+min(30,r['seconds']))
-  r['private']={p:('Eres el impostor. No tienes palabra.' if g=='impostor' else 'Tu palabra: '+b) if p==spy else 'Tu palabra: '+a for p in ps}
+  r['private']={p:('Eres el impostor. No tienes palabra.' if g=='impostor' else '¡Eres el infiltrado! No tienes palabra secreta. Escucha las pistas e intenta pasar desapercibido.') if p==spy else 'Tu palabra: '+a for p in ps}
  elif k=='bomb':
   q,words=draw(r,'bomb',BOMBS);r.update(question='Categoría: '+q+' · +1 por palabra válida; −2 si repites, pasas o se agota el tiempo.',valid=words.split(),active=draw(r,'bombPlayer',ps),deadline=now()+min(12,r['seconds']),passed=0)
  elif k=='wolf':
