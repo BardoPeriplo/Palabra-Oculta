@@ -1,5 +1,6 @@
 """Motor híbrido: relaciones directas curadas, sin dependencia externa."""
 import unicodedata, re, math
+import calibracion
 def norm(word):
     # Conservar ñ: no confundir caña y cana.
     s=unicodedata.normalize('NFD',str(word).strip().lower())
@@ -25,6 +26,101 @@ for line in SYNONYMS.splitlines():
         for b in words[i+1:]:add(a,b,97.0,'sinónimo')
 for line in ANTONYMS.splitlines():
     a,b=line.split('|');add(a,b,96.0,'contraste conceptual')
+# Las asociaciones del banco original no tienen todas la misma fuerza.
+# Relaciones positivas de alta especificidad: facilitan alcanzar el 95 sin usar derivados.
+STRONG_ROWS="""banco|asiento|dinero|préstamo|hipoteca|cardumen|peces
+pila|batería|montón|energía|voltaje|alcalina|carga
+batería|pila|carga|energía|tambor
+ratón|roedor|cursor|clic
+planta|vegetal|fotosíntesis|raíz|tallo|piso
+llave|cerradura|grifo|abrir
+sierra|serrucho|cordillera|cortar
+copa|trofeo|vaso
+vela|mecha|cera|navegar
+cola|rabo|fila|pegamento
+carta|sobre|naipe|menú
+fuente|manantial|tipografía|alimentación
+puerto|muelle|USB|conector
+nube|vapor|lluvia|almacenamiento
+memoria|recuerdo|RAM
+virus|infección|malware
+red|malla|internet|conexión
+fuego|llama|humo|quemar
+limón|cítrico|ácido
+tijeras|cortar|filo
+ordenador|procesador|CPU|informática
+procesador|CPU|instrucción
+resistencia|ohmio
+voltio|tensión|voltaje
+amperio|corriente|intensidad
+vatio|potencia
+condensador|capacitancia|faradio
+diodo|ánodo|cátodo
+motor|rotación|eje
+bicicleta|pedal|manillar
+coche|volante|conducir
+avión|piloto|vuelo
+tren|vagón|raíl
+barco|ancla|navegar
+playa|arena|mar
+montaña|cumbre|escalar
+perro|ladrido|canino
+gato|maullido|felino
+abeja|colmena|miel
+pez|branquia|aleta
+pájaro|pluma|nido
+elefante|trompa|colmillo
+jirafa|cuello
+león|melena|rugido
+tigre|rayas
+pan|harina|levadura
+queso|leche|cuajada
+café|cafeína
+huevo|yema|cáscara
+hielo|congelar
+tormenta|trueno|relámpago
+corazón|latido|sangre
+pulmón|respirar|oxígeno
+cerebro|neurona
+fútbol|balompié|portería|gol
+balonmano|mano|portería
+baloncesto|canasta|rebote
+tenis|raqueta|saque
+natación|nadar|piscina
+música|melodía|ritmo
+guitarra|cuerda|traste
+piano|tecla
+libro|leer|página
+reloj|hora|minuto
+espejo|reflejo
+lápiz|grafito|escribir
+paraguas|lluvia
+zapato|suela
+cama|dormir|colchón
+hospital|paciente|médico
+escuela|alumno|profesor
+dinero|moneda|billete
+cumpleaños|tarta
+amor|afecto|cariño
+miedo|temor|susto
+tiempo|minuto|reloj
+estación|andén|primavera
+raíz|cuadrada|origen
+radio|emisora|antena
+clave|contraseña
+cámara|lente|foto
+muelle|resorte
+sirena|alarma
+tableta|chocolate|pantalla"""
+STRONG=set()
+for line in STRONG_ROWS.splitlines():
+    a,*bs=line.split('|')
+    for b in bs:
+        add(a,b,95.0,'asociación directa')
+        STRONG.add(key(a,b))
+# Contraejemplos aportados en las pruebas del juego: no son medidas del modelo.
+# Agua tiene una relación posible con la acepción de recipiente, no equivalente a batería.
+WEAK_CAPS={key('pila','silla'):28.,key('pila','techo'):28.,key('pila','suelo'):40.,key('pila','agua'):70.}
 # Flexión de número: solo formas verificadas contra el vocabulario.
 def canonical(w):
     w=norm(w)
@@ -49,20 +145,21 @@ def obvious_derivative(a,b):
             if len(root)>=3 and any(y==root+s for s in suffixes):return True
     return False
 def scale(raw,t):
-    c=max(0,min(1,raw))
-    return min(94.9,round(95*(c/t)**1.2,1)) if c<t else round(95+5*(c-t)/(1-t),1)
-def evaluate(a,b,raw,threshold,corrections):
+    return calibracion.score(raw,t)
+def evaluate(a,b,raw,threshold,corrections,*,strength=None):
     if same_word(a,b):return 100.0,'misma palabra o flexión'
-    if obvious_derivative(a,b):return min(80.0,scale(raw,threshold)),'derivado evidente'
+    # Sin medidas de fondo, no fiarse del coseno bruto para una pareja desconocida.
+    base=calibracion.score(strength,threshold) if strength is not None else min(75.,calibracion.score(max(0.,raw-.45),threshold))
+    if obvious_derivative(a,b):return min(80.0,base),'derivado evidente'
     k=key(canonical(a),canonical(b))
     if k in corrections:return corrections[k],'corrección del administrador'
-    base=scale(raw,threshold);edge=EDGES.get(k)
+    if k in WEAK_CAPS:return min(base,WEAK_CAPS[k]),'contraste de calibración'
+    edge=EDGES.get(k)
     if edge:
-        # Ajuste por dificultad: las relaciones directas califican en normal;
-        # en difícil se exige mayor cercanía del modelo o una relación fuerte.
-        bonus=edge[0]-(max(0,threshold-.52)*25)
+        floor=edge[0] if edge[1] in ('sinónimo','contraste conceptual') or k in STRONG else 82.
+        bonus=floor-max(0,threshold-.52)*25
         if bonus>=base:return round(bonus,1),edge[1]
-    return base,'modelo semántico'
+    return base,'modelo semántico calibrado'
 def valid_word(w):
     return isinstance(w,str) and 0<len(w)<=50 and re.fullmatch(r'[^\W\d_]+(?:-[^\W\d_]+)*',w,re.UNICODE) is not None
 def correction(a,b,value):

@@ -4,6 +4,7 @@ from urllib.parse import urlparse, parse_qs
 import json, random, secrets, time, threading, unicodedata, re, math, os
 import periplo
 import semantica
+import calibracion
 import qrcode
 ROOT=Path(__file__).resolve().parent
 BANK=json.loads((ROOT/'palabras.json').read_text(encoding='utf-8'))
@@ -24,6 +25,10 @@ def check_admin(password):
 def new_state(): return dict(players=[],stage='lobby',turn=0,phase=1,history=[],answers={},attempts=[],pending=None,deadline=0,used=[],offered=[],result='',cont=False,mode='manual',aiReady=False,rounds=1,seconds=180,guessSeconds=30,threshold=.52,maxClues=10,category='mix',secret=None,choices=[],qualified=False,auto=True,resultSeconds=8,selectSeconds=30)
 def scale(c,t):
  c=max(0,min(1,c));return min(94.9,round(95*(c/t)**1.2,1)) if c<t else round(95+5*(c-t)/(1-t),1)
+def model_measurement(data):
+ require(data.get('calibrationVersion')==calibracion.VERSION,'Recarga la página con Ctrl+F5 y vuelve a cargar la IA.')
+ values=[float(data[k]) for k in ('raw','centered','backgroundA','backgroundB')]
+ return values[0],calibracion.evidence(*values)
 def norm(x):return semantica.norm(x)
 def require(ok,msg):
  if not ok: raise ValueError(msg)
@@ -118,7 +123,7 @@ def act(token,data):
   j=PRACTICE.get(data.get('id'));require(j and j['status']=='pending','Prueba no disponible.');
   if op=='practiceError':j.update(status='error')
   else:
-   raw=float(data.get('raw'));require(math.isfinite(raw) and -1.001<=raw<=1.001,'Similitud inválida.');v,source=semantica.evaluate(j['target'],j['word'],raw,j['threshold'],SEMANTIC_CORRECTIONS);j.update(status='done',raw=round(raw,5),score=v,source=source)
+   raw,strength=model_measurement(data);v,source=semantica.evaluate(j['target'],j['word'],raw,j['threshold'],SEMANTIC_CORRECTIONS,strength=strength);j.update(status='done',raw=round(raw,5),strength=round(strength,5),score=v,source=source)
  elif op=='clearPractice':
   require(teacher or me,'Entra en la sala primero.');
   for ident in list(PRACTICE):
@@ -132,7 +137,7 @@ def act(token,data):
  elif op=='score':
   p=S['pending'];require(stage=='clue' and p and p['id']==data.get('id'),'Pista ya procesada.');raw=None;source='manual'
   if S['mode']=='ai':
-   raw=float(data.get('raw'));require(math.isfinite(raw) and -1.001<=raw<=1.001,'Similitud inválida.');v,source=semantica.evaluate(S['secret'],p['word'],raw,S['threshold'],SEMANTIC_CORRECTIONS)
+   raw,strength=model_measurement(data);v,source=semantica.evaluate(S['secret'],p['word'],raw,S['threshold'],SEMANTIC_CORRECTIONS,strength=strength)
   else:v=float(data.get('score'))
   require(math.isfinite(v) and 0<=v<=100,'Porcentaje no válido.');S['history'].append(dict(word=p['word'],score=round(v,1),phase=S['phase'],raw=round(raw,5) if raw is not None else None,source='motor híbrido' if raw is not None else source));S['pending']=None
   if v>=95:guess(True)
