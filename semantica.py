@@ -121,6 +121,244 @@ for line in STRONG_ROWS.splitlines():
 # Contraejemplos aportados en las pruebas del juego: no son medidas del modelo.
 # Agua tiene una relación posible con la acepción de recipiente, no equivalente a batería.
 WEAK_CAPS={key('pila','silla'):28.,key('pila','techo'):28.,key('pila','suelo'):40.,key('pila','agua'):70.}
+# Rasgos, acciones, partes, entornos, materiales y funciones.
+# Escalas de especificidad: rasgos frecuentes no equivalen a sinónimos.
+# Cada fila: término | puntuación | pistas. No se propaga el 95 a través de terceros.
+FEATURE_ROWS="""rana|96|anfibio|renacuajo|croar|croac
+rana|92|saltar|salto|charca|estanque|sapo
+rana|85|verde|insecto|lengua|agua|húmedo
+sapo|92|anfibio|croar|verruga
+sapo|85|saltar|charca|insecto
+ordenador|97|portátil|computadora|computador
+ordenador|94|teclado|pantalla|ratón|software|memoria
+ordenador|38|luz
+ordenador|78|electricidad|enchufe
+ordenador|65|oficina
+perro|92|ladrar|ladrido|correa|canino
+perro|86|correr|pasear|olfato|hueso|peludo
+gato|92|maullar|maullido|ronronear|bigote
+gato|86|arañar|saltar|peludo|ratón
+pájaro|92|volar|pluma|pico|nido
+pez|92|nadar|aleta|branquia|escama
+pez|85|agua|río|mar
+caballo|92|galopar|crin|relinchar|jinete
+vaca|92|mugir|leche|ubre|rumiar
+oveja|92|lana|balar|rebaño
+cerdo|90|gruñir|hocico|jamón
+gallina|92|cacarear|huevo|pluma
+pato|91|cuac|nadar|pico|pluma
+conejo|92|oreja|madriguera|zanahoria
+conejo|85|saltar|peludo
+conejo|92|lagomorfo
+tortuga|96|caparazón|reptil
+tortuga|86|lento|caminar|mar
+león|95|rugir|melena|felino
+tigre|95|rayado|rayas|felino
+serpiente|94|reptar|veneno|escama
+abeja|95|miel|colmena|polen|zumbar
+mariposa|93|oruga|metamorfosis|volar|ala
+elefante|96|trompa|colmillo
+jirafa|96|cuello
+árbol|94|tronco|rama|hoja|raíz
+flor|93|pétalo|polen|florecer
+hierba|90|verde|césped|crecer
+bosque|92|árbol|madera|sombra
+mar|92|ola|salado|navegar
+río|92|cauce|fluir|corriente
+montaña|94|escalar|cima|cumbre
+nieve|92|blanco|frío|congelar
+sol|94|brillar|calentar|luz|calor
+luna|92|satélite|cráter|noche
+fuego|94|arder|quemar|llama|humo
+agua|92|beber|líquido|mojado
+hielo|95|congelar|frío|sólido
+lluvia|93|llover|mojar|paraguas
+viento|92|soplar|aire|brisa
+trueno|93|sonido|tormenta|retumbar
+limón|94|ácido|amarillo|cítrico
+manzana|90|fruta|rojo|verde|comer
+plátano|93|amarillo|fruta|pelar
+naranja|94|cítrico|zumo
+sal|94|salado|sodio|condimento
+azúcar|94|dulce|endulzar
+pan|94|hornear|harina|levadura
+café|94|cafeína|despertar|taza
+leche|91|blanco|beber|lácteo
+coche|94|conducir|rueda|motor|volante
+bicicleta|94|pedalear|pedal|rueda
+avión|94|volar|ala|piloto
+barco|94|navegar|ancla|flotar
+tren|94|vía|raíl|vagón
+tijeras|95|cortar|filo
+martillo|94|golpear|clavo
+lápiz|94|escribir|dibujar|grafito
+bolígrafo|94|escribir|tinta
+goma|91|borrar|elástico
+reloj|94|tiempo|hora|medir
+cama|94|dormir|descansar|colchón
+silla|94|sentarse|asiento|respaldo
+mesa|88|comer|apoyar|mueble
+puerta|93|abrir|cerrar|entrar|salir
+ventana|90|cristal|mirar|abrir
+techo|91|cubrir|tejado|altura
+suelo|92|pisar|piso|tierra
+zapato|94|calzar|caminar|suela
+pila|88|alimentar|corriente|recargar
+batería|92|recargar|almacenar|alimentar
+bombilla|94|iluminar|brillar|luz
+ventilador|94|girar|aire|refrescar
+motor|94|girar|rotación|mover
+impresora|95|imprimir|tinta|tóner
+teclado|94|escribir|tecla
+ratón|94|clic|cursor
+pantalla|94|mostrar|imagen|píxel
+altavoz|94|sonar|sonido|escuchar
+teléfono|94|llamar|hablar|comunicar
+libro|94|leer|página|autor
+música|94|cantar|escuchar|ritmo
+guitarra|94|tocar|cuerda
+balón|94|botar|lanzar|patear
+fútbol|94|chutar|gol|portería
+baloncesto|94|botar|canasta|encestar
+balonmano|94|lanzar|gol|portería
+natación|95|nadar|piscina
+corazón|96|latir|latido|sangre
+pulmón|96|respirar|oxígeno
+ojo|96|ver|mirar|visión
+oreja|94|oír|escuchar
+nariz|94|oler|olfato
+boca|94|hablar|masticar
+mano|94|agarrar|tocar|dedo
+pie|94|caminar|pisar
+cerebro|94|pensar|neurona
+médico|94|curar|diagnosticar|paciente
+profesor|94|enseñar|explicar
+alumno|92|aprender|estudiar
+bombero|94|apagar|incendio
+cocinero|94|cocinar|receta
+pintor|94|pintar|pincel
+miedo|94|temblar|asustar
+alegría|94|sonreír|reír
+tristeza|94|llorar|pena"""
+FEATURES={}
+for line in FEATURE_ROWS.splitlines():
+    a,n,*bs=line.split('|')
+    for b in bs:
+        k=key(a,b)
+        FEATURES[k]=max(FEATURES.get(k,0.),float(n))
+        VOCAB.update((norm(a),norm(b)))
+# Formas verbales frecuentes: solo para buscar asociaciones, no para juzgar
+# aciertos ni bloquear pistas. No aplicar sufijos ciegamente a sustantivos.
+VERB_ROWS="""saltar|salta|saltan|saltando|saltó|saltaba
+croar|croa|croan|croando
+volar|vuela|vuelan|volando
+nadar|nada|nadan|nadando
+correr|corre|corren|corriendo
+ladrar|ladra|ladran|ladrando
+maullar|maúlla|maúllan|maullando
+ronronear|ronronea|ronroneando
+galopar|galopa|galopando
+relinchar|relincha|relinchando
+mugir|muge|mugiendo
+balar|bala|balando
+gruñir|gruñe|gruñendo
+cacarear|cacarea|cacareando
+reptar|repta|reptando
+zumbar|zumba|zumbando
+crecer|crece|creciendo
+florecer|florece|floreciendo
+fluir|fluye|fluyendo
+escalar|escala|escalando
+brillar|brilla|brillando
+calentar|calienta|calentando
+arder|arde|ardiendo
+quemar|quema|quemando
+beber|bebe|bebiendo
+congelar|congela|congelando
+llover|llueve|lloviendo
+mojar|moja|mojando
+soplar|sopla|soplando
+comer|come|comiendo
+pelar|pela|pelando
+endulzar|endulza|endulzando
+hornear|hornea|horneando
+despertar|despierta|despertando
+conducir|conduce|conduciendo
+pedalear|pedalea|pedaleando
+navegar|navega|navegando
+flotar|flota|flotando
+cortar|corta|cortando
+golpear|golpea|golpeando
+escribir|escribe|escribiendo
+dibujar|dibuja|dibujando
+borrar|borra|borrando
+medir|mide|midiendo
+dormir|duerme|durmiendo
+descansar|descansa|descansando
+sentarse|sentado|sentada|sentándose
+apoyar|apoya|apoyando
+abrir|abre|abriendo
+cerrar|cierra|cerrando
+entrar|entra|entrando
+salir|sale|saliendo
+mirar|mira|mirando
+cubrir|cubre|cubriendo
+pisar|pisa|pisando
+caminar|camina|caminando
+alimentar|alimenta|alimentando
+recargar|recarga|recargando
+almacenar|almacena|almacenando
+iluminar|ilumina|iluminando
+girar|gira|girando
+mover|mueve|moviendo
+imprimir|imprime|imprimiendo
+mostrar|muestra|mostrando
+sonar|suena|sonando
+escuchar|escucha|escuchando
+llamar|llama|llamando
+hablar|habla|hablando
+leer|lee|leyendo
+cantar|canta|cantando
+tocar|toca|tocando
+botar|bota|botando
+lanzar|lanza|lanzando
+patear|patea|pateando
+chutar|chuta|chutando
+encestar|encesta|encestando
+latir|late|latiendo
+respirar|respira|respirando
+ver|ve|viendo
+oír|oye|oyendo
+oler|huele|oliendo
+masticar|mastica|masticando
+agarrar|agarra|agarrando
+pensar|piensa|pensando
+curar|cura|curando
+diagnosticar|diagnostica|diagnosticando
+enseñar|enseña|enseñando
+explicar|explica|explicando
+aprender|aprende|aprendiendo
+estudiar|estudia|estudiando
+apagar|apaga|apagando
+cocinar|cocina|cocinando
+pintar|pinta|pintando
+temblar|tiembla|temblando
+asustar|asusta|asustando
+sonreír|sonríe|sonriendo
+reír|ríe|riendo
+llorar|llora|llorando"""
+VERBS={}
+for line in VERB_ROWS.splitlines():
+    a,*bs=line.split('|')
+    for b in bs:VERBS[norm(b)]=norm(a)
+# Género de adjetivos concretos, exclusivamente para recuperar rasgos.
+ADJECTIVE_ROWS="rojo|roja,blanco|blanca,amarillo|amarilla,peludo|peluda,rayado|rayada,mojado|mojada,húmedo|húmeda,frío|fría,lento|lenta,salado|salada,elástico|elástica"
+ADJECTIVES={}
+for item in ADJECTIVE_ROWS.split(','):
+    a,b=item.split('|');ADJECTIVES[norm(b)]=norm(a)
+def lookup_forms(w):
+    w=canonical(w)
+    return {w,VERBS.get(w,w),ADJECTIVES.get(w,w)}
 # Flexión de número: solo formas verificadas contra el vocabulario.
 def canonical(w):
     w=norm(w)
@@ -149,17 +387,25 @@ def scale(raw,t):
 def evaluate(a,b,raw,threshold,corrections,*,strength=None):
     if same_word(a,b):return 100.0,'misma palabra o flexión'
     # Sin medidas de fondo, no fiarse del coseno bruto para una pareja desconocida.
-    base=calibracion.score(strength,threshold) if strength is not None else min(75.,calibracion.score(max(0.,raw-.45),threshold))
+    base=calibracion.score(strength,threshold,raw) if strength is not None else min(75.,calibracion.score(max(0.,raw-.45),threshold))
     if obvious_derivative(a,b):return min(80.0,base),'derivado evidente'
     k=key(canonical(a),canonical(b))
     if k in corrections:return corrections[k],'corrección del administrador'
     if k in WEAK_CAPS:return min(base,WEAK_CAPS[k]),'contraste de calibración'
+    features=[FEATURES.get(key(x,y),0.) for x in lookup_forms(a) for y in lookup_forms(b)]
+    # Las formas alternativas solo dan acceso a rasgos registrados; no sustituyen palabras.
+    feature=max(features,default=0.)
+    if feature:
+        feature=min(98.,feature+(max(0.,.52-threshold)*35)-(max(0.,threshold-.52)*25))
+        if feature>=base:base,feature_source=round(feature,1),'rasgo o acción asociada'
+        else:feature_source='modelo semántico calibrado'
+    else:feature_source='modelo semántico calibrado'
     edge=EDGES.get(k)
     if edge:
         floor=edge[0] if edge[1] in ('sinónimo','contraste conceptual') or k in STRONG else 82.
         bonus=floor-max(0,threshold-.52)*25
         if bonus>=base:return round(bonus,1),edge[1]
-    return base,'modelo semántico calibrado'
+    return base,feature_source
 def valid_word(w):
     return isinstance(w,str) and 0<len(w)<=50 and re.fullmatch(r'[^\W\d_]+(?:-[^\W\d_]+)*',w,re.UNICODE) is not None
 def correction(a,b,value):
