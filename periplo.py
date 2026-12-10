@@ -210,8 +210,8 @@ def start_round(r):
   words=sum(groups,[]);random.shuffle(words);r.update(question='Forma cuatro grupos de cuatro palabras. +2 por grupo, y +3/+2/+1 a los tres primeros en completar el tablero.',choices=words,groups=groups,deadline=now()+max(60,r['seconds']))
   r['solved']={p:[] for p in ps};r['completed']=[]
  elif k=='impostor':
-  pair=draw(r,'impostorWords',WORDS);a,b=random.sample(pair,2);spy=draw(r,'spy',ps);order=ps[:];random.shuffle(order);r.update(spy=spy,secret=a,clueOrder=order,clueIndex=0,texts={},active=order[0],question=('Por turnos: escribe una pista de una sola palabra. Las pistas se revelarán juntas al votar y se pueden repetir.' if g=='infiltrado' else 'Por turnos: da una pista de una sola palabra. Escucha las pistas anteriores.'),deadline=now()+min(30,r['seconds']))
-  r['private']={p:('Eres el impostor. No tienes palabra.' if g=='impostor' else '¡Eres el infiltrado! No tienes palabra secreta. Improvisa una pista e intenta pasar desapercibido. Las pistas se revelarán al votar.') if p==spy else 'Tu palabra: '+a for p in ps}
+  pair=draw(r,'impostorWords',WORDS);a,b=random.sample(pair,2);spy=draw(r,'spy',ps);order=ps[:];random.shuffle(order);r.update(spy=spy,secret=a,clueOrder=order,clueIndex=0,texts={},active=order[0],question='Por turnos: da una pista de una sola palabra. Escucha las pistas anteriores.',deadline=now()+min(30,r['seconds']))
+  r['private']={p:('Eres el impostor. No tienes palabra.' if g=='impostor' else '¡Eres el infiltrado! No tienes palabra secreta. Escucha las pistas e intenta pasar desapercibido.') if p==spy else 'Tu palabra: '+a for p in ps}
  elif k=='bomb':
   q,words=draw(r,'bomb',BOMBS);r.update(question='Categoría: '+q+' · +1 por palabra válida; −2 si repites, pasas o se agota el tiempo.',valid=words.split(),active=draw(r,'bombPlayer',ps),deadline=now()+min(12,r['seconds']),passed=0)
  elif k=='wolf':
@@ -269,7 +269,7 @@ def expected(r):
 def next_clue(r):
  r['clueIndex']+=1
  if r['clueIndex']>=len(r['clueOrder']):
-  reset_phase(r,'vote');r['question']='Todas las pistas están reveladas. ¿Quién es el infiltrado? Vota en secreto.' if r['current']=='infiltrado' else '¿Quién es el impostor? Vota en secreto.'
+  reset_phase(r,'vote');r['question']='¿Quién es el impostor? Vota en secreto.'
  else:r['active']=r['clueOrder'][r['clueIndex']];r['deadline']=now()+min(30,r['seconds'])
 def settle(r):
  k=r['kind'];sub=r['sub'];ps=people(r);stage=r['stage']
@@ -414,8 +414,7 @@ def submit(r,t,data):
  if k=='impostor' and r['stage']=='play':
   require(re.fullmatch(r'[^\W\d_]+(?:-[^\W\d_]+)*',v,re.UNICODE),'Escribe una sola palabra.')
   require(t==r['spy'] or norm(v)!=norm(r['secret']),'No reveles la palabra secreta.')
-  if r['current']!='infiltrado':require(norm(v) not in [norm(x) for x in r['texts'].values()],'No repitas una pista.')
-  r['texts'][t]=v;next_clue(r);return
+  require(norm(v) not in [norm(x) for x in r['texts'].values()],'No repitas una pista.');r['texts'][t]=v;next_clue(r);return
  require(t not in r['sub'],'Ya has respondido.')
  opts=options(r,t)
  if opts:require(v in [x['v'] for x in opts],'Opción no válida.')
@@ -486,10 +485,7 @@ def state(token):
  r=room(token);host=ishost(r,token);k=r.get('kind');stage=r['stage'];player=token in r['players']
  out=summary(r);out.update(host=host,player=player,match=r['match'],auto=r['auto'],current=CATALOG[r['current']][1],kind=k,question=r['question'],deadline=r['deadline'],result=r['result'],total=r['rounds'],answered=token in r['sub'] and k!='mission',responseCount=len(r['sub']),eligible=player and stage in ('play','vote','night','lastguess') and token in expected(r) and (k!='connections' or len(r['solved'].get(token,[]))<4),me=label(r,token) if player else '',private=r['private'].get(token,''),options=options(r,token) if player and stage in ('play','vote','night','lastguess') and token in expected(r) else [],serverTime=now())
  if k=='impostor' and stage in ('play','vote','lastguess','result'):
-  # No enviar al navegador las pistas ajenas antes de la votación en El infiltrado.
-  hidden=r['current']=='infiltrado' and stage=='play'
-  out['clues']=[dict(name=label(r,p),text=v) for p,v in r['texts'].items() if not hidden or p==token]
-  if hidden:out['clueProgress']={'done':len(r['texts']),'total':len(r['clueOrder'])}
+  out['clues']=[dict(name=label(r,p),text=v) for p,v in r['texts'].items()]
   if stage=='play':out['active']=label(r,r['active'])
  if k=='bomb' and stage=='play':out.update(active=label(r,r['active']),used=r['used'])
  if k=='connections':out['solved']=len(r['solved'].get(token,[]));out['completedCount']=len(r.get('completed',[]))

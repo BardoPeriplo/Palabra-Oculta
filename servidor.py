@@ -51,8 +51,6 @@ def prepare():
   word=random.choice(fresh);choices.append(word);GLOBAL_WORDS.append(norm(word));S['offered'].append(word)
  del S['offered'][:-3000]
  S.update(stage='select',phase=1,secret=None,choices=choices,history=[],answers={},attempts=[],pending=None,deadline=time.time()+S['selectSeconds'] if S['auto'] else 0,result='',cont=False,qualified=False)
-def previous_attempt(word):
- return any(semantica.same_word(word,a['word']) for a in S['attempts'] if not a['correct'])
 def start_phase(): S.update(stage='clue',deadline=time.time()+S['seconds'],answers={},pending=None,qualified=False,result='')
 def guess(qualified): S.update(stage='guess',deadline=time.time()+S['guessSeconds'],qualified=qualified,pending=None,answers={})
 def resolve():
@@ -86,9 +84,9 @@ def view(token):
  if not authorized:return dict(stage=S['stage'],joined=False,teacher=False,players=[])
  if own and S['stage']=='select':d['choices']=S['choices']
  if S['stage'] in ('clue','guess','result'):
-  # Correct guesses stay private until the word is revealed; wrong guesses remain visible across phases.
-  reveal=S['stage']=='result' and not S['cont']
-  d['attempts']=[dict(name=a['name'],word=a['word'],phase=a['phase'],correct=a['correct']) for a in S['attempts'] if not a['correct'] or reveal or teacher or own]
+  # All current-phase guesses remain private until the phase is resolved.
+  # Earlier resolved phases remain visible, including during the next phase.
+  d['attempts']=[dict(name=a['name'],word=a['word'],phase=a['phase'],correct=a['correct']) for a in S['attempts'] if S['stage']=='result' or a['phase']<S['phase']]
  if (own or teacher) and S['secret']:d['secret']=S['secret']
  if S['stage']=='result' and not S['cont']:d['secret']=S['secret']
  d['contextStatus']={**contexto.status(),**lexico.STATUS}
@@ -164,7 +162,6 @@ def act(token,data):
   w=str(data.get('word','')).strip();require(semantica.valid_word(w),'Escribe una palabra o un número válido.')
   warnings,_=spelling_warnings(data,{'word':w})
   if warnings:return {'spelling':warnings}
-  require(not previous_attempt(w),'Esa palabra ya se ha probado. Elige otra; conservas tu intento.')
   correct=semantica.same_word(w,S['secret'])
   S['answers'][token]=w
   S['attempts'].append(dict(name=me['name'],word=w,phase=S['phase'],correct=correct))
