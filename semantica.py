@@ -1,6 +1,7 @@
 """Motor híbrido: relaciones directas curadas, sin dependencia externa."""
 import unicodedata, re, math
 import calibracion
+import contexto
 def norm(word):
     # Conservar ñ: no confundir caña y cana.
     s=unicodedata.normalize('NFD',str(word).strip().lower())
@@ -384,7 +385,7 @@ def obvious_derivative(a,b):
     return False
 def scale(raw,t):
     return calibracion.score(raw,t)
-def evaluate(a,b,raw,threshold,corrections,*,strength=None):
+def evaluate(a,b,raw,threshold,corrections,*,strength=None,context_mode=None):
     if same_word(a,b):return 100.0,'misma palabra o flexión'
     # Sin medidas de fondo, no fiarse del coseno bruto para una pareja desconocida.
     base=calibracion.score(strength,threshold,raw) if strength is not None else min(75.,calibracion.score(max(0.,raw-.45),threshold))
@@ -392,19 +393,25 @@ def evaluate(a,b,raw,threshold,corrections,*,strength=None):
     k=key(canonical(a),canonical(b))
     if k in corrections:return corrections[k],'corrección del administrador'
     if k in WEAK_CAPS:return min(base,WEAK_CAPS[k]),'contraste de calibración'
-    features=[FEATURES.get(key(x,y),0.) for x in lookup_forms(a) for y in lookup_forms(b)]
+    forms_a=lookup_forms(a);forms_b=lookup_forms(b)
+    base,context_source=contexto.association(forms_a,forms_b,base,threshold,context_mode)
+    features=[FEATURES.get(key(x,y),0.) for x in forms_a for y in forms_b]
     # Las formas alternativas solo dan acceso a rasgos registrados; no sustituyen palabras.
     feature=max(features,default=0.)
     if feature:
         feature=min(98.,feature+(max(0.,.52-threshold)*35)-(max(0.,threshold-.52)*25))
         if feature>=base:base,feature_source=round(feature,1),'rasgo o acción asociada'
-        else:feature_source='modelo semántico calibrado'
-    else:feature_source='modelo semántico calibrado'
+        else:feature_source=context_source or 'modelo semántico calibrado'
+    else:feature_source=context_source or 'modelo semántico calibrado'
     edge=EDGES.get(k)
     if edge:
         floor=edge[0] if edge[1] in ('sinónimo','contraste conceptual') or k in STRONG else 82.
         bonus=floor-max(0,threshold-.52)*25
-        if bonus>=base:return round(bonus,1),edge[1]
+        if bonus>=base:base,feature_source=round(bonus,1),edge[1]
+    # Categorías demasiado amplias no deben resolver automáticamente cualquier objetivo.
+    broad={'animal','objeto','cosa','ser','elemento','organismo','lugar','persona','producto'}
+    if (canonical(a) in broad)!=(canonical(b) in broad) and not (edge and edge[1]=='sinónimo'):
+        if base>85:base,feature_source=85.,'categoría general · límite de especificidad'
     return base,feature_source
 def valid_word(w):
     return isinstance(w,str) and 0<len(w)<=50 and re.fullmatch(r'[^\W\d_]+(?:-[^\W\d_]+)*',w,re.UNICODE) is not None
