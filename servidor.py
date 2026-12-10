@@ -129,7 +129,7 @@ def act(token,data):
    require(len(set(SEMANTIC_CORRECTIONS)|set(updates))<=1000,'Límite de 1000 correcciones.')
    SEMANTIC_CORRECTIONS.update(updates)
  elif op=='practice':
-  require(teacher or me,'Entra en la sala primero.');require(stage in ('lobby','finish'),'La práctica está disponible antes y después de la partida.');require(S['aiReady'],'El profesor debe cargar la IA.');require(not any(j['owner']==token and j['status']=='pending' for j in PRACTICE.values()),'Espera al resultado anterior.');target=str(data.get('target','')).strip();word=str(data.get('word','')).strip();require(all(semantica.valid_word(w) for w in (target,word)),'Introduce una palabra o un número válido en cada campo.');warnings,unverified=spelling_warnings(data,{'target':target,'word':word});
+  require(teacher or me,'Entra en la sala primero.');require(stage in ('lobby','finish'),'La práctica está disponible antes y después de la partida.');require(S['aiReady'],'El profesor debe cargar la IA.');require(not any(j['owner']==token and j['status']=='pending' for j in PRACTICE.values()),'Espera al resultado anterior.');target=str(data.get('target','')).strip();word=str(data.get('word','')).strip();require(all(semantica.valid_word(w) for w in (target,word)),'Introduce una palabra, un número o un título reconocido en cada campo.');warnings,unverified=spelling_warnings(data,{'target':target,'word':word});
   if warnings:return {'spelling':warnings}
   require(len(PRACTICE)<500,'Se ha alcanzado el límite de pruebas. Borra el historial.');ident=secrets.token_hex(8);PRACTICE[ident]=dict(id=ident,owner=token,target=target,word=word,threshold=S['threshold'],status='pending',created=time.time(),contextMode=(*contexto.snapshot(),lexico.active()),unverified=unverified)
  elif op in ('practiceScore','practiceError'):
@@ -146,7 +146,7 @@ def act(token,data):
  elif op=='select':
   require(own and stage=='select','No es tu turno.');w=data.get('word');require(w in S['choices'],'Palabra no válida.');S['secret']=w;S['used'].append(w);start_phase()
  elif op=='clue':
-  require(own and stage=='clue' and not S['pending'] and time.time()<S['deadline'],'No puedes enviar una pista ahora.');w=str(data.get('word','')).strip();require(semantica.valid_word(w),'Escribe una sola palabra o un número.');warnings,unverified=spelling_warnings(data,{'word':w});
+  require(own and stage=='clue' and not S['pending'] and time.time()<S['deadline'],'No puedes enviar una pista ahora.');w=str(data.get('word','')).strip();require(semantica.valid_word(w),'Escribe una palabra, un número o un título reconocido.');warnings,unverified=spelling_warnings(data,{'word':w});
   if warnings:return {'spelling':warnings}
   require(not semantica.same_word(w,S['secret']),'No puedes escribir la palabra secreta ni su plural.');require(not semantica.obvious_derivative(w,S['secret']),'No uses diminutivos o derivados demasiado evidentes.');require(all(not semantica.same_word(w,c['word']) for c in S['history']),'Pista repetida o variante de una anterior.');S['pending']=dict(id=secrets.token_hex(8),word=w,unverified=unverified)
  elif op=='score':
@@ -159,7 +159,7 @@ def act(token,data):
   elif time.time()>=S['deadline'] or sum(c['phase']==S['phase'] for c in S['history'])>=S['maxClues']:guess(False)
  elif op=='answer':
   require(me and not own and stage=='guess' and token not in S['answers'],'No puedes responder ahora.')
-  w=str(data.get('word','')).strip();require(semantica.valid_word(w),'Escribe una palabra o un número válido.')
+  w=str(data.get('word','')).strip();require(semantica.valid_word(w),'Escribe una palabra, un número o un título reconocido.')
   warnings,_=spelling_warnings(data,{'word':w})
   if warnings:return {'spelling':warnings}
   correct=semantica.same_word(w,S['secret'])

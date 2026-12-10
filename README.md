@@ -63,3 +63,6 @@ Palabra Oculta y el laboratorio sugieren correcciones de términos no verificado
 
 ## El infiltrado y Palabra Oculta
 El infiltrado recupera sus reglas anteriores: pistas visibles por turnos, sin repetirlas, votación por pluralidad y 20 segundos para adivinar si se descubre al infiltrado. Palabra Oculta mantiene las pistas públicas, pero oculta las respuestas de adivinación de la fase activa a todos los clientes hasta su resolución. Se permiten respuestas coincidentes y se conserva la puntuación y el bonus al primer acierto.
+
+## v10: títulos de videojuegos
+Palabra Oculta y el laboratorio admiten títulos completos registrados, incluidos espacios, signos de puntuación y números. El catálogo incluye 371 entradas de juegos, sagas y versiones y sus alias. Se reconocen sin aviso ortográfico y se consideran una sola referencia; alias equivalentes se bloquean como pistas repetidas. Para el objetivo videojuego/videojuegos, las referencias registradas reciben una asociación específica en la escala del juego. No se admiten frases arbitrarias. Los títulos ausentes del catálogo con varias palabras aún requieren ampliarlo; las palabras desconocidas de una sola pieza conservan el procedimiento de confirmación. No se reentrena el modelo ni se añade ninguna API de pago.

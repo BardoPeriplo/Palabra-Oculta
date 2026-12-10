@@ -8,8 +8,384 @@ import lexico
 import expresiones
 def norm(word):
     # Conservar ñ: no confundir caña y cana.
-    s=unicodedata.normalize('NFD',str(word).strip().lower())
+    s=unicodedata.normalize('NFD',' '.join(str(word).strip().lower().replace('’',"'").replace('‘',"'").split()))
     return unicodedata.normalize('NFC',''.join(c for c in s if c not in ('\u0301','\u0308','\u0300','\u0302')))
+# Títulos y alias registrados: una única referencia cultural, aunque tenga espacios.
+GAME_TITLES={}
+for row in """Minecraft
+Fortnite
+League of Legends|LoL
+Teamfight Tactics|TFT
+Baldur's Gate|Baldurs Gate
+Baldur's Gate 2|Baldurs Gate 2|BG2
+Baldur's Gate 3|Baldurs Gate 3|BG3
+Valheim
+Counter-Strike|Counter Strike|CS
+Counter-Strike 2|Counter Strike 2|CS2
+Counter-Strike: Global Offensive|CSGO|CS:GO
+Dota 2
+Valorant
+Overwatch
+Overwatch 2
+World of Warcraft|WoW
+Warcraft
+Warcraft III|Warcraft 3
+StarCraft
+StarCraft II|StarCraft 2
+Diablo
+Diablo II|Diablo 2
+Diablo III|Diablo 3
+Diablo IV|Diablo 4
+Hearthstone
+Grand Theft Auto|GTA
+Grand Theft Auto V|GTA V|GTA 5
+Grand Theft Auto VI|GTA VI|GTA 6
+Grand Theft Auto: San Andreas|GTA San Andreas
+Red Dead Redemption
+Red Dead Redemption 2|RDR2
+Cyberpunk 2077|Cyberpunk
+The Witcher
+The Witcher 3|Witcher 3
+Elden Ring
+Dark Souls
+Dark Souls II|Dark Souls 2
+Dark Souls III|Dark Souls 3
+Sekiro
+Bloodborne
+Demon's Souls|Demons Souls
+Hades
+Hades II|Hades 2
+Hollow Knight
+Hollow Knight: Silksong|Silksong
+Celeste
+Cuphead
+Dead Cells
+Slay the Spire
+Balatro
+Vampire Survivors
+The Binding of Isaac|Isaac
+Enter the Gungeon
+Risk of Rain 2
+Rogue Legacy
+Rogue Legacy 2
+Spelunky
+Spelunky 2
+Terraria
+Stardew Valley
+Animal Crossing
+Animal Crossing: New Horizons
+The Sims|Sims
+The Sims 4|Sims 4
+SimCity
+Cities: Skylines|Cities Skylines
+Cities: Skylines II|Cities Skylines 2
+Civilization
+Civilization VI|Civilization 6
+Civilization VII|Civilization 7
+Age of Empires
+Age of Empires II|Age of Empires 2
+Age of Empires IV|Age of Empires 4
+Total War
+Crusader Kings III|Crusader Kings 3
+Europa Universalis
+Hearts of Iron IV|Hearts of Iron 4
+Stellaris
+Football Manager|FM
+Football Manager 26|FM26
+Football Manager 27|FM27
+FIFA
+EA Sports FC
+EA Sports FC 26|FC26|FC 26
+EA Sports FC 27|FC27|FC 27
+PES|Pro Evolution Soccer
+eFootball
+Rocket League
+NBA 2K
+WWE 2K
+Mario Kart
+Mario Kart 8
+Mario Kart World
+Super Mario|Super Mario Bros
+Super Mario Odyssey
+Super Mario Galaxy
+Super Mario 64
+Super Smash Bros
+The Legend of Zelda|Zelda
+Breath of the Wild
+Tears of the Kingdom
+Pokémon|Pokemon
+Pokémon Go|Pokemon Go
+Pokémon Rojo|Pokemon Rojo
+Sonic the Hedgehog|Sonic
+Crash Bandicoot
+Spyro
+Donkey Kong
+Kirby
+Metroid
+Luigi's Mansion|Luigis Mansion
+Splatoon
+Pikmin
+Tetris
+Pac-Man|Pacman
+Space Invaders
+Pong
+Snake
+Street Fighter
+Street Fighter 6
+Tekken
+Tekken 8
+Mortal Kombat
+Dragon Ball FighterZ
+Dragon Ball: Sparking! Zero|Sparking Zero
+Guilty Gear
+Super Mario Party
+Among Us
+Fall Guys
+Roblox
+Brawl Stars
+Clash Royale
+Clash of Clans
+Candy Crush
+Angry Birds
+Subway Surfers
+Geometry Dash
+Genshin Impact
+Honkai: Star Rail
+Zenless Zone Zero
+Wuthering Waves
+Call of Duty|COD
+Call of Duty: Warzone|Warzone
+Black Ops
+Modern Warfare
+Battlefield
+Battlefield 6
+Apex Legends|Apex
+PUBG|PlayerUnknown's Battlegrounds
+Rainbow Six Siege
+Escape from Tarkov|Tarkov
+Destiny
+Destiny 2
+Warframe
+Halo
+Halo Infinite
+Gears of War
+Doom
+Doom Eternal
+Quake
+Half-Life|Half Life
+Half-Life 2|Half Life 2
+Portal
+Portal 2
+Left 4 Dead
+Left 4 Dead 2
+Team Fortress 2|TF2
+Titanfall 2
+Borderlands
+Borderlands 2
+Borderlands 3
+Borderlands 4
+BioShock|Bioshock
+Mass Effect
+Mass Effect 2
+Mass Effect 3
+Dragon Age
+Dragon Age: Origins
+Divinity: Original Sin
+Divinity: Original Sin 2
+Disco Elysium
+Pillars of Eternity
+Pathfinder: Wrath of the Righteous
+Path of Exile|PoE
+Path of Exile 2|PoE2
+The Elder Scrolls|Elder Scrolls
+Skyrim
+Oblivion
+Morrowind
+Fallout
+Fallout 3
+Fallout 4
+Fallout: New Vegas|New Vegas
+Fallout 76
+Starfield
+No Man's Sky|No Mans Sky
+Subnautica
+Subnautica: Below Zero
+Raft
+Rust
+ARK: Survival Evolved|ARK
+ARK: Survival Ascended
+Palworld
+The Forest
+Sons of the Forest
+Green Hell
+DayZ
+Project Zomboid
+7 Days to Die
+Don't Starve|Dont Starve
+Don't Starve Together
+Grounded
+Satisfactory
+Factorio
+Oxygen Not Included
+RimWorld
+Dwarf Fortress
+Frostpunk
+Frostpunk 2
+This War of Mine
+Euro Truck Simulator 2|ETS2
+American Truck Simulator
+Microsoft Flight Simulator
+Forza Horizon
+Forza Horizon 5
+Forza Motorsport
+Gran Turismo
+Gran Turismo 7
+Need for Speed|NFS
+Trackmania
+Assetto Corsa
+F1
+Wreckfest
+Assassin's Creed|Assassins Creed
+Assassin's Creed Valhalla
+Assassin's Creed Odyssey
+Assassin's Creed Shadows
+Prince of Persia
+God of War
+God of War Ragnarök|God of War Ragnarok
+Uncharted
+The Last of Us|TLOU
+The Last of Us Part II|TLOU2
+Ghost of Tsushima
+Ghost of Yotei
+Horizon Zero Dawn
+Horizon Forbidden West
+Death Stranding
+Death Stranding 2
+Metal Gear Solid|MGS
+Resident Evil
+Resident Evil 4
+Silent Hill
+Silent Hill 2
+Alan Wake
+Alan Wake 2
+Control
+Dead Space
+Outlast
+Alien: Isolation
+Phasmophobia
+Lethal Company
+Content Warning
+REPO|R.E.P.O.
+Five Nights at Freddy's|FNAF
+Little Nightmares
+The Walking Dead
+Detroit: Become Human
+Life is Strange
+Until Dawn
+Heavy Rain
+A Plague Tale
+It Takes Two
+A Way Out
+Split Fiction
+Overcooked
+Overcooked 2
+Moving Out
+Human: Fall Flat
+Gang Beasts
+Party Animals
+Garry's Mod|Gmod
+Goat Simulator
+Untitled Goose Game
+Unpacking
+PowerWash Simulator
+Dave the Diver
+Dredge
+Outer Wilds
+The Outer Worlds
+Firewatch
+Journey
+GRIS
+Undertale
+Deltarune
+Omori
+Final Fantasy
+Final Fantasy VII|FF7
+Final Fantasy XIV|FF14
+Final Fantasy XVI|FF16
+Kingdom Hearts
+Persona 5
+Persona 3
+Dragon Quest
+Monster Hunter
+Monster Hunter: World|Monster Hunter World
+Monster Hunter Wilds
+Monster Hunter Rise
+Yakuza
+Like a Dragon
+Nier: Automata|Nier Automata
+Octopath Traveler
+Chrono Trigger
+Clair Obscur: Expedition 33|Expedition 33
+Star Wars Jedi: Fallen Order|Jedi Fallen Order|Fallen Order
+Star Wars Jedi: Survivor|Jedi Survivor
+Star Wars Battlefront II|Battlefront 2
+Hogwarts Legacy
+Marvel's Spider-Man|Spiderman
+Marvel Rivals
+Batman: Arkham Knight|Arkham Knight
+LEGO Star Wars
+LEGO Batman
+Rayman
+Rayman Legends
+Ratchet & Clank|Ratchet and Clank
+Jak and Daxter
+Sly Cooper
+LittleBigPlanet
+Astro Bot
+Worms
+Lemmings
+Plants vs Zombies|Plantas contra Zombis
+Age of Mythology
+Command & Conquer
+Stronghold
+Mount & Blade|Mount and Blade
+Mount & Blade II: Bannerlord|Bannerlord
+Kingdom Come: Deliverance
+Kingdom Come: Deliverance II|Kingdom Come Deliverance 2
+Chivalry 2
+Mordhau
+Sea of Thieves
+Skull and Bones
+Black Myth: Wukong|Wukong
+Warhammer 40000: Space Marine 2|Space Marine 2
+Warhammer: Vermintide 2|Vermintide 2
+Helldivers 2|Helldivers
+Deep Rock Galactic|DRG
+Payday 2
+Hitman
+Dishonored
+Prey
+Deus Ex
+Tomb Raider
+Shadow of the Tomb Raider
+Just Cause
+Far Cry
+Far Cry 3
+Far Cry 6
+Watch Dogs
+Saints Row
+Mafia
+Mafia II
+Sleeping Dogs
+Max Payne
+War Thunder
+World of Tanks
+Crossout
+Robocraft
+Trackmania Nations Forever""".splitlines():
+    names=row.split('|');primary=norm(names[0])
+    for name in names:GAME_TITLES[norm(name)]=primary
+GAME_TARGETS={'videojuego','videojuegos','video juego','video juegos'}
 NUMBER=re.compile(r'[+-]?[0-9]{1,12}(?:[.,][0-9]{1,6})?')
 def is_number(w):
     return isinstance(w,str) and NUMBER.fullmatch(w.strip()) is not None
@@ -480,6 +856,8 @@ def lookup_forms(w):
 def canonical(w):
     w=norm(w)
     if is_number(w):return number_key(w)
+    if w in GAME_TITLES:return GAME_TITLES[w]
+    if w in GAME_TARGETS:return 'videojuego'
     if w in VOCAB:return w
     if w.endswith('ces') and w[:-3]+'z' in VOCAB:return w[:-3]+'z'
     if w.endswith('es') and w[:-2] in VOCAB:return w[:-2]
@@ -509,6 +887,8 @@ def evaluate(a,b,raw,threshold,corrections,*,strength=None,context_mode=None,unv
     if obvious_derivative(a,b):return min(80.0,base),'derivado evidente'
     k=key(canonical(a),canonical(b))
     if k in corrections:return corrections[k],'corrección del administrador'
+    if (norm(a) in GAME_TARGETS and norm(b) in GAME_TITLES) or (norm(b) in GAME_TARGETS and norm(a) in GAME_TITLES):
+        return round(min(98.,97.+max(0.,.52-threshold)*10-max(0.,threshold-.52)*10),1),'videojuego reconocido'
     if is_number(a) or is_number(b):
         value,source=numeric_score(a,b,base,threshold)
         return (89.9,'término no verificado') if unverified and value>89.9 else (value,source)
@@ -540,7 +920,7 @@ def evaluate(a,b,raw,threshold,corrections,*,strength=None,context_mode=None,unv
     if unverified and base>89.9:return 89.9,'término no verificado · límite de seguridad'
     return base,feature_source
 def valid_word(w):
-    return isinstance(w,str) and 0<len(w)<=50 and (is_number(w) or re.fullmatch(r'[^\W\d_]+(?:-[^\W\d_]+)*',w,re.UNICODE) is not None)
+    return isinstance(w,str) and 0<len(w)<=50 and (is_number(w) or norm(w) in GAME_TITLES or norm(w) in GAME_TARGETS or re.fullmatch(r'[^\W\d_]+(?:-[^\W\d_]+)*',w,re.UNICODE) is not None)
 def correction(a,b,value):
     if not valid_word(a) or not valid_word(b) or same_word(a,b) or obvious_derivative(a,b):raise ValueError('Usa dos palabras o números diferentes, sin derivados evidentes.')
     v=float(value)
@@ -566,6 +946,7 @@ def recognized(w):
     if is_number(w):return True
     w=norm(w)
     if w in OBSERVED_TYPOS:return False
+    if w in GAME_TITLES or w in GAME_TARGETS:return True
     if any(spelling_rank(x) for x in lookup_forms(w)):return True
     # Plural regular únicamente cuando la base consta en una fuente.
     if w.endswith('ces') and spelling_rank(w[:-3]+'z'):return True

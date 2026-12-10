@@ -75,4 +75,16 @@ class HybridTests(unittest.TestCase):
         self.assertLess(m.evaluate('xzzqprrr','xzzqprrr',.99,.40,{},strength=.99,unverified=True)[0],95)
         self.assertGreaterEqual(m.evaluate('pelo','peinar',.1,.52,{},strength=0,context_mode=(False,False,False))[0],95)
         self.assertGreaterEqual(m.evaluate('música','corchea',.1,.52,{},strength=0,context_mode=(False,False,False))[0],95)
+    def test_video_game_titles(self):
+        for w in ('Minecraft','Fortnite','LoL','League of Legends','Baldur’s Gate 3','BG3','GTA V','GTA 5','Counter-Strike 2','Football Manager 27','FM27','Cyberpunk 2077','FIFA','Hades','Valheim'):
+            self.assertTrue(m.valid_word(w),w)
+            self.assertIsNone(m.spelling(w),w)
+            self.assertGreaterEqual(m.evaluate('videojuego',w,.05,.52,{},strength=0,context_mode=(False,False,False))[0],95,w)
+        self.assertTrue(m.same_word("Baldur's Gate 3",'BG3'))
+        self.assertTrue(m.same_word('GTA V','GTA 5'))
+        self.assertFalse(m.same_word('GTA V','GTA VI'))
+        self.assertFalse(m.valid_word('esto es una frase libre'))
+        self.assertFalse(m.valid_word('1 2'))
+        self.assertLess(m.evaluate('pelo','tubio',.99,.40,{},strength=.99,unverified=True)[0],95)
+        self.assertGreaterEqual(m.evaluate('videojuegos','Minecraft',.05,.52,{},strength=0,context_mode=(False,False,False))[0],95)
 if __name__=='__main__':unittest.main()
