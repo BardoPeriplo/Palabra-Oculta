@@ -3,6 +3,7 @@ import unicodedata, re, math
 import calibracion
 import contexto
 import lexico
+import expresiones
 def norm(word):
     # Conservar ñ: no confundir caña y cana.
     s=unicodedata.normalize('NFD',str(word).strip().lower())
@@ -409,6 +410,8 @@ def evaluate(a,b,raw,threshold,corrections,*,strength=None,context_mode=None):
     if context_mode is None or (len(context_mode)>2 and context_mode[2]):
         lexical,kind=lexico.association(forms_a,forms_b,threshold)
         if lexical>base:base,context_source=lexical,kind
+    phrase,kind=expresiones.association(forms_a,forms_b,threshold,external=(context_mode is None or (len(context_mode)>2 and context_mode[2])))
+    if phrase>base:base,context_source=phrase,kind
     features=[FEATURES.get(key(x,y),0.) for x in forms_a for y in forms_b]
     # Las formas alternativas solo dan acceso a rasgos registrados; no sustituyen palabras.
     feature=max(features,default=0.)

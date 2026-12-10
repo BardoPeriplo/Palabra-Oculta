@@ -9,6 +9,7 @@ from zipfile import ZipFile
 from pathlib import Path
 import threading, time, re
 from contexto import norm
+import expresiones
 ROOT=Path(__file__).resolve().parent
 MCR='https://raw.githubusercontent.com/omwn/omw-data/main/wns/mcr/wn-data-spa.tab'
 WN='https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/wordnet.zip'
@@ -31,7 +32,7 @@ def fetch(url,filename,limit):
             if len(buf)>limit:raise ValueError('Límite de descarga')
     return bytes(buf)
 def sid(offset,pos):return offset+'-'+('a' if pos=='s' else pos)
-def parse_lemmas(lines):
+def parse_lemmas(lines,phrases=None):
     words=defaultdict(set)
     for line in lines:
         if isinstance(line,bytes):line=line.decode('utf-8',errors='replace')
@@ -41,6 +42,7 @@ def parse_lemmas(lines):
         if not re.fullmatch(r'\d{8}-[nvars]',row[0]):continue
         w=norm(row[2].replace('_',' '))
         if w.isalpha():words[w].add(sid(row[0][:8],row[0][-1]))
+        elif phrases is not None and ' ' in w:phrases.add(w)
     return dict(words)
 def parse_graph(archive):
     edges=defaultdict(dict);parents=defaultdict(set);children=Counter()
@@ -69,12 +71,14 @@ def initialize():
     global WORDS,GRAPH,PARENTS,CHILDREN
     STATUS['wordnet']='cargando'
     try:
-        words=parse_lemmas(fetch(MCR,'mcr-spa.tab',30_000_000).splitlines())
+        phrases=set()
+        words=parse_lemmas(fetch(MCR,'mcr-spa.tab',30_000_000).splitlines(),phrases)
         if len(words)<10000:raise ValueError('Diccionario español incompleto')
         graph,parents,children=parse_graph(fetch(WN,'wordnet-3.0.zip',25_000_000))
         if len(graph)<30000:raise ValueError('Grafo WordNet incompleto')
         WORDS,GRAPH,PARENTS,CHILDREN=words,graph,parents,children
-        STATUS.update(wordnet='activo',lemmas=len(words),synsets=len(graph))
+        expresiones.EXPRESSIONS=expresiones.index_phrases(phrases)
+        STATUS.update(wordnet='activo',lemmas=len(words),synsets=len(graph),expressions=len(expresiones.EXPRESSIONS))
         print('WordNet ES activo: '+str(len(words))+' lemas',flush=True)
     except Exception as exc:
         STATUS['wordnet']='no disponible';print('WordNet ES: '+str(exc),flush=True)
