@@ -2,6 +2,7 @@
 import unicodedata, re, math
 import calibracion
 import contexto
+import lexico
 def norm(word):
     # Conservar ñ: no confundir caña y cana.
     s=unicodedata.normalize('NFD',str(word).strip().lower())
@@ -200,7 +201,17 @@ cama|94|dormir|descansar|colchón
 silla|94|sentarse|asiento|respaldo
 mesa|88|comer|apoyar|mueble
 puerta|93|abrir|cerrar|entrar|salir
-ventana|90|cristal|mirar|abrir
+ventana|96|cristal|vidrio|persiana|alféizar|ventanal
+ventana|93|marco|abertura|corredera|contraventana|vitral
+ventana|85|mirar|abrir|cerrar|ventilar|luz
+ventana|68|romper
+banco|96|asiento|sentar|sentarse|banquillo
+banco|91|silla|banca|parque
+banco|85|mueble|descansar
+banco|70|paloma
+perro|96|doméstico|mascota|ladrar
+perro|95|compañía
+perro|90|gato|aullar
 techo|91|cubrir|tejado|altura
 suelo|92|pisar|piso|tierra
 zapato|94|calzar|caminar|suela
@@ -296,7 +307,7 @@ borrar|borra|borrando
 medir|mide|midiendo
 dormir|duerme|durmiendo
 descansar|descansa|descansando
-sentarse|sentado|sentada|sentándose
+sentarse|sentado|sentada|sentándose|sienta|sentar
 apoyar|apoya|apoyando
 abrir|abre|abriendo
 cerrar|cierra|cerrando
@@ -395,6 +406,9 @@ def evaluate(a,b,raw,threshold,corrections,*,strength=None,context_mode=None):
     if k in WEAK_CAPS:return min(base,WEAK_CAPS[k]),'contraste de calibración'
     forms_a=lookup_forms(a);forms_b=lookup_forms(b)
     base,context_source=contexto.association(forms_a,forms_b,base,threshold,context_mode)
+    if context_mode is None or (len(context_mode)>2 and context_mode[2]):
+        lexical,kind=lexico.association(forms_a,forms_b,threshold)
+        if lexical>base:base,context_source=lexical,kind
     features=[FEATURES.get(key(x,y),0.) for x in forms_a for y in forms_b]
     # Las formas alternativas solo dan acceso a rasgos registrados; no sustituyen palabras.
     feature=max(features,default=0.)

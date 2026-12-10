@@ -6,6 +6,7 @@ import periplo
 import semantica
 import calibracion
 import contexto
+import lexico
 import qrcode
 ROOT=Path(__file__).resolve().parent
 BANK=json.loads((ROOT/'palabras.json').read_text(encoding='utf-8'))
@@ -90,7 +91,7 @@ def view(token):
   d['attempts']=[dict(name=a['name'],word=a['word'],phase=a['phase'],correct=a['correct']) for a in S['attempts'] if not a['correct'] or reveal or teacher or own]
  if (own or teacher) and S['secret']:d['secret']=S['secret']
  if S['stage']=='result' and not S['cont']:d['secret']=S['secret']
- d['contextStatus']=contexto.status()
+ d['contextStatus']={**contexto.status(),**lexico.STATUS}
  if teacher:
   d['correctionsCount']=len(SEMANTIC_CORRECTIONS)
   if S['stage'] in ('lobby','finish'):d['corrections']=[dict(target=k[0],word=k[1],score=v) for k,v in sorted(SEMANTIC_CORRECTIONS.items())]
@@ -120,7 +121,7 @@ def act(token,data):
    require(len(set(SEMANTIC_CORRECTIONS)|set(updates))<=1000,'Límite de 1000 correcciones.')
    SEMANTIC_CORRECTIONS.update(updates)
  elif op=='practice':
-  require(teacher or me,'Entra en la sala primero.');require(stage in ('lobby','finish'),'La práctica está disponible antes y después de la partida.');require(S['aiReady'],'El profesor debe cargar la IA.');require(not any(j['owner']==token and j['status']=='pending' for j in PRACTICE.values()),'Espera al resultado anterior.');target=str(data.get('target','')).strip();word=str(data.get('word','')).strip();require(all(0<len(w)<=50 and re.fullmatch(r'[^\W\d_]+(?:-[^\W\d_]+)*',w,re.UNICODE) for w in (target,word)),'Introduce dos palabras válidas.');require(len(PRACTICE)<500,'Se ha alcanzado el límite de pruebas. Borra el historial.');ident=secrets.token_hex(8);PRACTICE[ident]=dict(id=ident,owner=token,target=target,word=word,threshold=S['threshold'],status='pending',created=time.time(),contextMode=contexto.snapshot())
+  require(teacher or me,'Entra en la sala primero.');require(stage in ('lobby','finish'),'La práctica está disponible antes y después de la partida.');require(S['aiReady'],'El profesor debe cargar la IA.');require(not any(j['owner']==token and j['status']=='pending' for j in PRACTICE.values()),'Espera al resultado anterior.');target=str(data.get('target','')).strip();word=str(data.get('word','')).strip();require(all(0<len(w)<=50 and re.fullmatch(r'[^\W\d_]+(?:-[^\W\d_]+)*',w,re.UNICODE) for w in (target,word)),'Introduce dos palabras válidas.');require(len(PRACTICE)<500,'Se ha alcanzado el límite de pruebas. Borra el historial.');ident=secrets.token_hex(8);PRACTICE[ident]=dict(id=ident,owner=token,target=target,word=word,threshold=S['threshold'],status='pending',created=time.time(),contextMode=(*contexto.snapshot(),lexico.active()))
  elif op in ('practiceScore','practiceError'):
   j=PRACTICE.get(data.get('id'));require(j and j['status']=='pending','Prueba no disponible.');
   if op=='practiceError':j.update(status='error')
@@ -131,7 +132,7 @@ def act(token,data):
   for ident in list(PRACTICE):
    if PRACTICE[ident]['owner']==token:del PRACTICE[ident]
  elif op=='start':
-  require(stage=='lobby' and len(S['players'])>=2,'Se necesitan al menos dos alumnos.');cat=data.get('category','mix');require(cat=='mix' or cat in BANK,'Categoría incorrecta.');mode=data.get('mode');require(mode in ('ai','manual'),'Selecciona el modo.');require(mode!='ai' or S['aiReady'],'Carga primero la IA.');require(not any(j['status']=='pending' for j in PRACTICE.values()),'Hay una práctica pendiente.');S.update(category=cat,mode=mode,contextMode=contexto.snapshot(),rounds=max(1,min(5,int(data.get('rounds',1)))),seconds=max(15,min(600,int(data.get('seconds',180)))),guessSeconds=max(10,min(120,int(data.get('guessSeconds',30)))),threshold=max(.35,min(.9,float(data.get('threshold',.52)))),maxClues=10,auto=data.get('auto',True) is not False,turn=0,used=[]);prepare()
+  require(stage=='lobby' and len(S['players'])>=2,'Se necesitan al menos dos alumnos.');cat=data.get('category','mix');require(cat=='mix' or cat in BANK,'Categoría incorrecta.');mode=data.get('mode');require(mode in ('ai','manual'),'Selecciona el modo.');require(mode!='ai' or S['aiReady'],'Carga primero la IA.');require(not any(j['status']=='pending' for j in PRACTICE.values()),'Hay una práctica pendiente.');S.update(category=cat,mode=mode,contextMode=(*contexto.snapshot(),lexico.active()),rounds=max(1,min(5,int(data.get('rounds',1)))),seconds=max(15,min(600,int(data.get('seconds',180)))),guessSeconds=max(10,min(120,int(data.get('guessSeconds',30)))),threshold=max(.35,min(.9,float(data.get('threshold',.52)))),maxClues=10,auto=data.get('auto',True) is not False,turn=0,used=[]);prepare()
  elif op=='select':
   require(own and stage=='select','No es tu turno.');w=data.get('word');require(w in S['choices'],'Palabra no válida.');S['secret']=w;S['used'].append(w);start_phase()
  elif op=='clue':
@@ -251,4 +252,5 @@ class Handler(BaseHTTPRequestHandler):
   except (ValueError,TypeError,KeyError,AttributeError) as e:self.send({'error':str(e)},400)
 if __name__=='__main__':
  contexto.start()
+ lexico.start()
  port=int(os.environ.get('PORT','8765'));print(f'Palabra oculta · Puerto {port}',flush=True);ThreadingHTTPServer(('0.0.0.0',port),Handler).serve_forever()

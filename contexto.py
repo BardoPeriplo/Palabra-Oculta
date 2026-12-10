@@ -181,15 +181,15 @@ def association(forms_a,forms_b,base,threshold,mode=None):
                 v=vector_signal(a,b)
                 if v is not None:
                     # No convertir un contexto aislado en 95 por sí solo.
-                    mixed=.65*v+.35*base
-                    if v>=96 and base>=83:mixed=max(mixed,95.)
-                    mixed=min(98.,mixed-max(0.,threshold-.52)*25)
+                    mixed=max(.80*v+.20*base,v-7.)
+                    if v>=94 and base>=65:mixed=max(mixed,95.)
+                    mixed=min(98.,mixed+max(0.,.52-threshold)*20-max(0.,threshold-.52)*25)
                     if mixed>best:best,source=mixed,'fastText ES + MiniLM'
             if mode[1]:
                 v=corpus_signal(a,b)
                 if v is not None:
-                    candidate=min(98.,.8*v+.2*base-max(0.,threshold-.52)*25)
-                    if v>=95 and base>=75:candidate=max(candidate,95.-max(0.,threshold-.52)*25)
+                    candidate=min(98.,max(.85*v+.15*base,v-5.)+max(0.,.52-threshold)*20-max(0.,threshold-.52)*25)
+                    if v>=95 and base>=55:candidate=max(candidate,95.-max(0.,threshold-.52)*25)
                     if candidate>best:best,source=candidate,'coocurrencia en corpus español'
     return round(best,1),source
 if __name__=='__main__':initialize();print(status())
