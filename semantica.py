@@ -1,5 +1,6 @@
 """Motor híbrido: relaciones directas curadas, sin dependencia externa."""
-import unicodedata, re, math
+import unicodedata, re, math, json
+from pathlib import Path
 from decimal import Decimal
 import calibracion
 import contexto
@@ -501,14 +502,16 @@ def obvious_derivative(a,b):
     return False
 def scale(raw,t):
     return calibracion.score(raw,t)
-def evaluate(a,b,raw,threshold,corrections,*,strength=None,context_mode=None):
-    if same_word(a,b):return 100.0,'misma palabra o flexión'
+def evaluate(a,b,raw,threshold,corrections,*,strength=None,context_mode=None,unverified=False):
+    if same_word(a,b):return (89.9,'término no verificado') if unverified else (100.0,'misma palabra o flexión')
     # Sin medidas de fondo, no fiarse del coseno bruto para una pareja desconocida.
     base=calibracion.score(strength,threshold,raw) if strength is not None else min(75.,calibracion.score(max(0.,raw-.45),threshold))
     if obvious_derivative(a,b):return min(80.0,base),'derivado evidente'
     k=key(canonical(a),canonical(b))
     if k in corrections:return corrections[k],'corrección del administrador'
-    if is_number(a) or is_number(b):return numeric_score(a,b,base,threshold)
+    if is_number(a) or is_number(b):
+        value,source=numeric_score(a,b,base,threshold)
+        return (89.9,'término no verificado') if unverified and value>89.9 else (value,source)
     if k in WEAK_CAPS:return min(base,WEAK_CAPS[k]),'contraste de calibración'
     forms_a=lookup_forms(a);forms_b=lookup_forms(b)
     base,context_source=contexto.association(forms_a,forms_b,base,threshold,context_mode)
@@ -534,6 +537,7 @@ def evaluate(a,b,raw,threshold,corrections,*,strength=None,context_mode=None):
     broad={'animal','objeto','cosa','ser','elemento','organismo','lugar','persona','producto'}
     if (canonical(a) in broad)!=(canonical(b) in broad) and not (edge and edge[1]=='sinónimo'):
         if base>85:base,feature_source=85.,'categoría general · límite de especificidad'
+    if unverified and base>89.9:return 89.9,'término no verificado · límite de seguridad'
     return base,feature_source
 def valid_word(w):
     return isinstance(w,str) and 0<len(w)<=50 and (is_number(w) or re.fullmatch(r'[^\W\d_]+(?:-[^\W\d_]+)*',w,re.UNICODE) is not None)
@@ -542,3 +546,53 @@ def correction(a,b,value):
     v=float(value)
     if not math.isfinite(v) or not 0<=v<=100:raise ValueError('La puntuación debe estar entre 0 y 100.')
     return key(canonical(a),canonical(b)),round(v,1)
+
+# Validación de vocabulario, independiente de la palabra secreta.
+# No se consulta el objetivo para sugerir una corrección.
+SPELL_BANK={norm(w) for group in json.loads((Path(__file__).resolve().parent/'palabras.json').read_text(encoding='utf-8')).values() for w in group}
+SPELL_EXTRA={norm(w) for w in """rubio rubia rizado rizada liso lisa canoso canosa cabello calvicie pelo peinar peinado peluquero peluquería caspa rapar flequillo melena peluca champú peine secador bigote barba mechón trenza tijeras música musical músico cantante cantar piano guitarra laúd percusión corchea pentagrama solfeo melodía armonía compás orquesta sinfonía partitura concierto instrumento bailar baile trompeta violín motor coche avión fuerza velocidad pistón biela cigüeñal combustión torque par potencia cilindro propulsión aceleración turbo gasolina diésel eléctrico conducir tracción quijote cervantes ulises principito biblia homero mozart beethoven bach picasso dalí velázquez goya colón newton einstein tesla galileo darwin armstrong messi ronaldo cristiano nadal nadal federer shrek fiona donkey yoda vader gandalf frodo gollum harry potter pikachu mario luigi zelda sonic batman superman spiderman joker drácula frankenstein sherlock holmes odiseo aquiles hércules zeus poseidón atenea thor loki odín madrid vigo galicia pontevedra noia coruña santiago compostela ourense lugo barcelona sevilla parís roma londres tokio berlín portugal españa europa áfrica américa asia oceanía antarctic antártida google microsoft apple samsung nintendo sony netflix youtube whatsapp instagram tiktok twitch steam linux windows android ubuntu debian python java javascript html css sql usb hdmi cpu gpu ram ssd hdd nvme sata bios wifi bluetooth rpg dnd tft lol nasa onu ue rae xunta xbox playstation minecraft fortnite pokemon pokémon baldur gate disney marvel pixar ikea lego ferrari ford renault toyota volkswagen seat bmw audi adidas nike zara coca-cola pepsi""".split()}
+SPELL_LOCAL=SPELL_BANK|SPELL_EXTRA|VOCAB|set(VERBS)|set(VERBS.values())|set(ADJECTIVES)|set(ADJECTIVES.values())
+for _pairs in (expresiones.BUILTIN,expresiones.SCENE,NUMBER_ASSOC):
+    for _a,_b in _pairs:SPELL_LOCAL.update((_a,_b))
+# Las erratas observadas son sugerencias, nunca sustituciones automáticas.
+OBSERVED_TYPOS={'tubio':'rubio','cochje':'coche','ñaud':'laud','luad':'laud','ulisesç':'ulises'}
+SPELL_ALPHABET='abcdefghijklmnñopqrstuvwxyz'
+def spelling_rank(w):
+    if w in SPELL_LOCAL:return 4
+    if w in lexico.WORDS:return 3
+    if contexto.CORPUS and contexto.CORPUS['freq'].get(w,0)>=2:return 2
+    return 0
+def recognized(w):
+    if is_number(w):return True
+    w=norm(w)
+    if w in OBSERVED_TYPOS:return False
+    if any(spelling_rank(x) for x in lookup_forms(w)):return True
+    # Plural regular únicamente cuando la base consta en una fuente.
+    if w.endswith('ces') and spelling_rank(w[:-3]+'z'):return True
+    if w.endswith('es') and spelling_rank(w[:-2]):return True
+    if w.endswith('s') and spelling_rank(w[:-1]):return True
+    # Los compuestos con guion se aceptan si sus partes son conocidas.
+    if '-' in w:return all(spelling_rank(x) for x in w.split('-'))
+    return False
+def spelling(w):
+    if not valid_word(w) or recognized(w):return None
+    original=str(w);w=norm(w);choices=[]
+    if w in OBSERVED_TYPOS:choices=[OBSERVED_TYPOS[w]]
+    elif 4<=len(w)<=24 and w.isalpha():
+        candidates=set()
+        for i in range(len(w)):
+            candidates.add(w[:i]+w[i+1:])
+            if i+1<len(w):candidates.add(w[:i]+w[i+1]+w[i]+w[i+2:])
+            for c in SPELL_ALPHABET:
+                if c!=w[i]:candidates.add(w[:i]+c+w[i+1:])
+        for i in range(len(w)+1):
+            for c in SPELL_ALPHABET:candidates.add(w[:i]+c+w[i:])
+        ranked=[]
+        for x in candidates:
+            rank=spelling_rank(x)
+            if rank:
+                freq=contexto.CORPUS['freq'].get(x,0) if contexto.CORPUS else 0
+                ranked.append((x,rank,freq))
+        ranked.sort(key=lambda t:(-t[1],-t[2],t[0]))
+        choices=[x for x,_,_ in ranked[:3]]
+    return {'original':original,'suggestions':choices,'limited':True}

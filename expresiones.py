@@ -205,7 +205,19 @@ pista de aterrizaje
 alas de avión
 ala de pájaro
 trompa de elefante
-cuello de jirafa"""
+cuello de jirafa
+pelo rubio
+pelo rizado
+pelo liso
+pelo canoso
+peinar el pelo
+champú para el pelo
+motor de combustión
+motor eléctrico
+instrumento musical
+nota musical
+clave de sol
+clave de fa"""
 BUILTIN=index_phrases(BUILTIN_PHRASES.splitlines())
 # Asociaciones habituales en escenas, cultura popular y relaciones funcionales.
 # No se propagan entre integrantes de un grupo ni entre acepciones.
@@ -250,8 +262,17 @@ montaña|94|senderismo|cima|escalada
 montaña|88|mochila|refugio|botas
 fútbol|95|gol|portería|balón
 fútbol|88|árbitro|penalti|césped
-música|95|melodía|ritmo
-música|89|concierto|auriculares|instrumento
+música|97|melodía|ritmo|instrumento|solfeo
+música|96|piano|guitarra|percusión|corchea|laúd|partitura|pentagrama|armonía|orquesta
+música|94|bailar|concierto|sinfonía|cantar
+música|89|auriculares|cuerda
+pelo|98|cabello
+pelo|96|peinar|peine|peluca|champú|melena|calvicie
+pelo|94|rubio|rizado|liso|canoso|flequillo|peluquería|rapar|trenza|mechón
+pelo|90|cabeza|barba|secador|caspa
+motor|96|coche|combustión|propulsión|pistón|cigüeñal
+motor|94|avión|biela|potencia|girar|turbina
+motor|89|fuerza|velocidad|aceleración|gasolina|diésel|tracción
 libro|96|lectura|leer|página|novela
 libro|95|quijote|principito|biblia|subrayar
 libro|94|biblioteca|ulises

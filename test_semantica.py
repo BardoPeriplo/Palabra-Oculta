@@ -65,4 +65,14 @@ class HybridTests(unittest.TestCase):
     def test_reading_associations(self):
         for w in ('subrayar','quijote','principito'):
             self.assertGreaterEqual(m.evaluate('libro',w,.2,.52,{},strength=0,context_mode=(False,False,False))[0],95)
+    def test_spelling(self):
+        for word in ('rubio','RUBIO','champú','CHAMPU','laúd','Quijote','Vigo','Minecraft','1492','3,14','salta'):
+            self.assertIsNone(m.spelling(word),word)
+        for word,expected in [('tubio','rubio'),('cochje','coche'),('ñaud','laud'),('lúad','laud')]:
+            self.assertEqual(m.spelling(word)['suggestions'][0],expected)
+        self.assertIsNotNone(m.spelling('xzzqprrr'))
+        self.assertLess(m.evaluate('pelo','tubio',.99,.40,{},strength=.99,unverified=True)[0],95)
+        self.assertLess(m.evaluate('xzzqprrr','xzzqprrr',.99,.40,{},strength=.99,unverified=True)[0],95)
+        self.assertGreaterEqual(m.evaluate('pelo','peinar',.1,.52,{},strength=0,context_mode=(False,False,False))[0],95)
+        self.assertGreaterEqual(m.evaluate('música','corchea',.1,.52,{},strength=0,context_mode=(False,False,False))[0],95)
 if __name__=='__main__':unittest.main()
