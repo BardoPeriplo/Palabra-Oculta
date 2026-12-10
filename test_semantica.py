@@ -48,4 +48,21 @@ class HybridTests(unittest.TestCase):
         self.assertGreaterEqual(m.evaluate('nieve','blanca',.4,.52,{},strength=.1)[0],90)
     def test_not_qualifying_by_raw_only(self):
         self.assertLess(m.calibracion.score(.15,.52,.99),95)
+    def test_numeric(self):
+        for w in ('1492','0','-12','+3','3,14','3.14','0007'):
+            self.assertTrue(m.valid_word(w),w)
+        for w in ('1 2','3..14','1e9','a12','3,','<3',''):
+            self.assertFalse(m.valid_word(w),w)
+        self.assertTrue(m.same_word('003,140','3.14'))
+        self.assertTrue(m.same_word('-0','0'))
+        self.assertFalse(m.same_word('1492','1493'))
+        for a,b in [('1492','Colón'),('365','año'),('pi','3,14'),('112','emergencias')]:
+            self.assertGreaterEqual(m.evaluate(a,b,.1,.52,{},strength=0,context_mode=(False,False,False))[0],95)
+        self.assertLessEqual(m.evaluate('1492','1493',.99,.52,{},strength=.99)[0],55)
+        self.assertLessEqual(m.evaluate('libro','8372',.99,.52,{},strength=.99)[0],75)
+        k,v=m.correction('libro','003.140',93)
+        self.assertEqual(m.evaluate('libro','3,14',.1,.52,{k:v})[0],93)
+    def test_reading_associations(self):
+        for w in ('subrayar','quijote','principito'):
+            self.assertGreaterEqual(m.evaluate('libro',w,.2,.52,{},strength=0,context_mode=(False,False,False))[0],95)
 if __name__=='__main__':unittest.main()

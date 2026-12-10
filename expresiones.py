@@ -252,8 +252,12 @@ fútbol|95|gol|portería|balón
 fútbol|88|árbitro|penalti|césped
 música|95|melodía|ritmo
 música|89|concierto|auriculares|instrumento
-libro|94|lectura|biblioteca|página
-libro|86|marcapáginas|librería|portada
+libro|96|lectura|leer|página|novela
+libro|95|quijote|principito|biblia|subrayar
+libro|94|biblioteca|ulises
+libro|88|marcapáginas|librería|portada|lápiz|anotar
+libro|70|olor
+libro|65|mancha
 jardín|94|césped|flores|regar
 jardín|86|manguera|maceta|tierra
 piscina|94|cloro|nadar|socorrista

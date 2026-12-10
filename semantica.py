@@ -1,5 +1,6 @@
 """Motor híbrido: relaciones directas curadas, sin dependencia externa."""
 import unicodedata, re, math
+from decimal import Decimal
 import calibracion
 import contexto
 import lexico
@@ -8,7 +9,109 @@ def norm(word):
     # Conservar ñ: no confundir caña y cana.
     s=unicodedata.normalize('NFD',str(word).strip().lower())
     return unicodedata.normalize('NFC',''.join(c for c in s if c not in ('\u0301','\u0308','\u0300','\u0302')))
-def key(a,b):return tuple(sorted((norm(a),norm(b))))
+NUMBER=re.compile(r'[+-]?[0-9]{1,12}(?:[.,][0-9]{1,6})?')
+def is_number(w):
+    return isinstance(w,str) and NUMBER.fullmatch(w.strip()) is not None
+def number_key(w):
+    if not is_number(w):return w
+    x=Decimal(w.strip().replace(',','.'))
+    return '0' if x==0 else format(x.normalize(),'f')
+def key(a,b):return tuple(sorted((number_key(norm(a)),number_key(norm(b)))))
+# Calibración explícita de relaciones numéricas, no mediciones del modelo.
+NUMBER_ROWS="""1492|97|colón|descubrimiento
+1492|88|américa|carabela
+1789|97|revolución
+1789|90|francia|bastilla
+1969|97|alunizaje
+1969|93|luna|armstrong
+1914|96|guerra
+1939|96|guerra
+1945|95|guerra
+1978|96|constitución
+1989|95|berlín|muro
+1992|91|barcelona|olimpiadas
+2000|93|milenio
+365|97|año
+365|90|calendario
+366|97|bisiesto
+12|95|docena|meses
+12|90|año|reloj
+7|97|semana
+7|91|días
+24|97|horas
+24|94|día
+60|96|minuto|segundo|hora
+100|96|siglo|centena
+1000|96|milenio|millar
+360|97|circunferencia
+360|92|círculo|grados
+180|96|semicírculo
+90|96|perpendicular
+90|92|ángulo
+3.14|97|pi
+3.141593|98|pi
+2.718282|98|euler
+0|96|cero
+1|96|uno|unidad
+2|97|dos|pareja
+3|97|tres|triángulo|trío
+4|97|cuatro|cuadrado
+5|96|cinco|pentágono
+6|96|seis|hexágono
+7|96|siete|heptágono
+8|96|ocho|octógono
+9|96|nueve
+10|96|diez|decena
+11|96|once
+12|96|doce
+13|96|trece
+20|96|veinte
+50|95|cincuenta
+100|96|cien
+1000|96|mil
+1|90|primero
+2|90|segundo|bicicleta
+4|90|ruedas
+5|90|mano|dedos
+6|90|insecto
+8|95|araña
+11|93|fútbol
+7|93|balonmano
+5|93|baloncesto
+6|93|voleibol
+22|88|fútbol
+88|95|piano
+64|96|ajedrez
+32|94|ajedrez|dientes
+52|95|baraja
+40|94|baraja
+112|97|emergencias
+0|96|congelación
+100|95|ebullición
+37|90|temperatura
+230|93|voltaje
+220|90|voltaje
+50|90|frecuencia
+16|88|hexadecimal
+2|96|binario
+8|96|byte
+1024|95|kibibyte
+1024|90|informática
+404|96|error
+200|90|http
+911|90|emergencias"""
+NUMBER_ASSOC={}
+for line in NUMBER_ROWS.splitlines():
+    n,v,*ws=line.split('|')
+    for w in ws:
+        k=key(n,w);NUMBER_ASSOC[k]=max(NUMBER_ASSOC.get(k,0.),float(v))
+def numeric_score(a,b,base,threshold):
+    v=NUMBER_ASSOC.get(key(a,b))
+    if v is not None:
+        return min(98.,round(v+max(0.,.52-threshold)*25-max(0.,threshold-.52)*25,1)),'asociación numérica registrada'
+    if is_number(a) and is_number(b):
+        return min(base,55.),'comparación numérica sin asociación registrada'
+    return min(base,75.),'asociación numérica no confirmada'
 SYNONYMS="ordenador|computadora|computador\ncoche|automóvil|auto\nnevera|frigorífico|refrigerador\ngafas|anteojos\npelota|balón\npatata|papa\ncerdo|puerco|cochino\nburro|asno\nenfadado|enojado\nfeliz|contento|alegre\nrápido|veloz\nlento|pausado\nbonito|hermoso|bello\nmédico|doctor\nprofesor|docente|maestro\nescuela|colegio\ntrabajo|empleo\ndinero|plata\ntienda|comercio\ncamino|sendero\nbosque|arboleda\nluz|claridad\noscuridad|tinieblas\nmiedo|temor\ntristeza|pena\nalegría|felicidad\namistad|compañerismo\nenfermedad|dolencia\nremedio|medicamento\ncomida|alimento\nrespuesta|contestación\npregunta|interrogante\nprincipio|inicio|comienzo\nfin|final|término\nmeta|objetivo|propósito\nerror|equivocación|fallo\ncansancio|fatiga\nfuerza|vigor\nruido|estruendo\nsilencio|quietud\npelo|cabello\nrostro|cara\ngoma|borrador\npantalla|monitor\nconmutador|switch\narchivo|fichero\ncontraseña|clave\nenlace|vínculo\nratón|mouse\nenchufe|clavija\nresistencia|resistor\nbaloncesto|básquet\nfútbol|balompié\nentrenador|técnico\nárbitro|colegiado\navión|aeronave\nbarco|embarcación\nfresa|frutilla\nmelocotón|durazno\naguacate|palta\njudía|alubia|frijol\nguisante|arveja\npalomitas|pochoclo\ntarta|pastel\nzumo|jugo\nperro|can\nserpiente|culebra\nmontaña|monte\nroca|piedra\nnieve|nevada\nfiesta|celebración\nregalo|obsequio\npelícula|filme\ndibujo|ilustración\nhistoria|relato\ncuento|narración\nviaje|travesía\nautobús|ómnibus\nascensor|elevador\norden|organización\ncaos|desorden\ntijeras|tijera\nropa|vestimenta\nmanta|cobija\nalmohada|cojín\narmario|ropero\npresente|actualidad\nfuturo|porvenir\npasado|pretérito\nvaliente|audaz\ninteligente|listo\nfácil|sencillo\ndifícil|complicado\nverdad|certeza\nmentira|falsedad"
 ANTONYMS="frío|caliente\nalto|bajo\ngrande|pequeño\nrápido|lento\nluz|oscuridad\ndía|noche\nalegría|tristeza\nfeliz|triste\namor|odio\namigo|enemigo\nverdad|mentira\ninicio|fin\nprincipio|final\nentrada|salida\nabrir|cerrar\nencendido|apagado\narriba|abajo\ndentro|fuera\ncerca|lejos\ndelante|detrás\nizquierda|derecha\nlleno|vacío\nduro|blando\nseco|mojado\nlimpio|sucio\nfácil|difícil\nnuevo|viejo\njoven|anciano\nrico|pobre\ncaro|barato\nmucho|poco\ntodos|nadie\nsiempre|nunca\nsí|no\npositivo|negativo\ncarga|descarga\nsubir|bajar\nganar|perder\nvictoria|derrota\nataque|defensa\nnorte|sur\neste|oeste\ninvierno|verano\nprimavera|otoño\ncalma|tormenta\nruido|silencio\norden|caos\npaz|guerra\néxito|fracaso\ncóncavo|convexo\nhorizontal|vertical\nacierto|error\nvivo|muerto\ndulce|amargo\nsalado|dulce\nfuerte|débil\nverdadero|falso\nligero|pesado\nancho|estrecho\nlargo|corto\nprofundo|superficial\nclaro|oscuro\nvaliente|cobarde\nsano|enfermo\nlibre|ocupado\npresente|ausente\npasado|futuro\ncomprar|vender\npregunta|respuesta\nprestar|devolver\nimportar|exportar\nenchufar|desenchufar\nconectar|desconectar\nacelerar|frenar\ncargar|descargar\naumentar|disminuir\nsubida|bajada\nafirmar|negar\nentrar|salir\nconstruir|destruir\nunir|separar\nencontrar|perder\nrecordar|olvidar\naprender|enseñar\ndormir|despertar\nreír|llorar\nmañana|tarde\namanecer|atardecer\nnacimiento|muerte\nverano|invierno"
 RELATIONS="banco|asiento|sentarse|parque|banquero|dinero|préstamo|hipoteca|cuenta|depósito|ahorro|cardumen|peces|arena\nratón|roedor|queso|cola|clic|cursor|USB|ordenador\ngato|felino|maullido|bigote|arañar|ratón|mascota|gata|garaje|elevar\nplanta|vegetal|hoja|raíz|tallo|fotosíntesis|maceta|edificio|piso|fábrica\ncopa|vaso|cristal|trofeo|campeonato|árbol|rama\nsierra|montaña|cordillera|serrucho|cortar|madera|dientes\nllave|cerradura|puerta|abrir|grifo|tubería|tuerca|herramienta|acceso\ncola|rabo|animal|fila|turno|pegamento|adhesivo\ncarta|sobre|correo|mensaje|baraja|naipe|menú|restaurante\nvela|cera|mecha|llama|barco|viento|navegar\npico|ave|pájaro|montaña|cima|herramienta|excavar\nmuñeca|mano|articulación|juguete|pulsera\nhoja|árbol|planta|papel|cuaderno|cuchilla|filo\nlengua|boca|sabor|idioma|hablar|comunicación\ncabeza|cerebro|cráneo|jefe|líder\npie|zapato|caminar|apoyo|página|nota\nojo|vista|mirar|pupila|aguja|huracán\nestrella|cielo|astro|brillar|famoso|cine|celebridad|mar\nsol|luz|calor|estrella|día|amanecer|verano\nluna|noche|satélite|marea|cráter|espejo\nnube|lluvia|cielo|vapor|servidor|internet|almacenamiento\nred|malla|pescar|internet|router|switch|conexión\npuerto|barco|mar|muelle|USB|ordenador|conector\nmemoria|recuerdo|cerebro|RAM|datos|almacenamiento\nfuente|agua|manantial|letra|tipografía|alimentación|electricidad|voltaje\nvirus|infección|enfermedad|microbio|malware|antivirus|ordenador\nventana|cristal|casa|luz|pantalla|aplicación\nescritorio|mesa|ordenador|pantalla|mueble|trabajo\ncarpeta|archivo|documento|papel|directorio\ntijeras|cortar|papel|filo|costura|peluquería\nmartillo|clavo|golpear|herramienta|madera\ndestornillador|tornillo|rosca|herramienta\nalicate|cable|pinza|cortar\nordenador|procesador|teclado|pantalla|ratón|programa|CPU|RAM|software|informática\nprocesador|CPU|núcleo|instrucción|cálculo|chip|ordenador\nRAM|memoria|volátil|ordenador|datos\nSSD|almacenamiento|disco|flash|NVMe|datos\nrouter|internet|red|wifi|paquete|conexión\nteclado|tecla|escribir|letra|ordenador\nmonitor|pantalla|imagen|píxel\nimpresora|papel|tinta|tóner|imprimir\nelectricidad|corriente|tensión|voltaje|electrón|circuito|energía\nresistencia|ohmio|corriente|circuito|potencia\nvoltio|tensión|voltaje\namperio|corriente|intensidad\nvatio|potencia\nmultímetro|medición|voltaje|resistencia|corriente\ncondensador|carga|capacitancia|faradio\ndiodo|ánodo|cátodo|rectificador|corriente\nLED|luz|diodo|emisión\nmotor|movimiento|rotación|energía|eje|coche\nbatería|carga|energía|pila|tambor|ritmo\ncoche|rueda|volante|motor|carretera|conducir|gasolina|garaje|freno\nbicicleta|pedal|rueda|manillar|cadena|ciclista\navión|ala|piloto|vuelo|aeropuerto|hélice\ntren|vía|raíl|estación|vagón\nbarco|mar|ancla|vela|puerto|navegar\nplaya|arena|mar|ola|verano|vacaciones|sol|bañador\nmontaña|cumbre|sendero|escalar|nieve|valle\nrío|agua|cauce|orilla|puente|desembocadura\nbosque|árbol|hoja|madera|sombra|fauna\nperro|ladrido|mascota|canino|correa|hueso|cachorro|mamífero\ncaballo|crin|silla|galope|establo\nabeja|miel|colmena|polen|aguijón\npez|agua|aleta|branquia|escama\npájaro|ala|pluma|nido|vuelo\ntortuga|caparazón|reptil|lenta\nelefante|trompa|colmillo|mamífero\njirafa|cuello|altura|sabana\nleón|melena|rugido|felino\ntigre|rayas|felino|selva\nmanzana|fruta|árbol|semilla|roja|verde\nlimón|cítrico|ácido|amarillo|zumo\nnaranja|cítrico|fruta|zumo|color\npan|harina|levadura|horno|trigo\nqueso|leche|lácteo|cuajada|ratón\ncafé|taza|cafeína|grano|desayuno\npizza|masa|queso|tomate|horno\nhuevo|gallina|cáscara|yema|clara\npatata|tubérculo|puré|tortilla\nagua|líquido|beber|río|lluvia|hielo|vapor\nhielo|frío|congelar|agua|sólido\nfuego|calor|llama|humo|quemar|ceniza\nlluvia|agua|nube|paraguas|mojado\ntormenta|trueno|rayo|relámpago|lluvia\ncorazón|sangre|latido|amor|bomba\npulmón|aire|respirar|oxígeno\ncerebro|neurona|memoria|pensar\nojo|ver|visión|pupila|luz\nmano|dedo|tocar|agarrar\nfútbol|balón|gol|portería|árbitro|césped\nbalonmano|mano|balón|portería|pase|gol\nbaloncesto|canasta|balón|rebote|aro\ntenis|raqueta|pelota|red|saque\nnatación|piscina|agua|nadar|braza\natletismo|carrera|pista|salto|velocidad\nmúsica|ritmo|melodía|nota|instrumento\nguitarra|cuerda|traste|púa|música\npiano|tecla|música|pedal\nlibro|página|leer|autor|capítulo|biblioteca\npelícula|cine|actor|director|pantalla|guion\nreloj|hora|tiempo|minuto|segundo\nespejo|reflejo|imagen|cristal\nparaguas|lluvia|mojado|protección\nlápiz|grafito|escribir|papel|goma\nzapato|pie|suela|cordón|caminar\nlámpara|luz|bombilla|iluminar\ncama|dormir|colchón|almohada\nescuela|alumno|profesor|aula|aprender\nhospital|médico|enfermero|paciente|salud\ndinero|moneda|billete|pagar|banco\nviaje|maleta|destino|transporte|vacaciones\ncumpleaños|tarta|vela|regalo|fiesta\namistad|amigo|confianza|compañerismo\namor|corazón|afecto|cariño\nmiedo|temor|susto|peligro\nalegría|sonrisa|risa|felicidad\ntristeza|llanto|lágrima|pena\nsueño|dormir|descanso|noche|imaginación\ntiempo|minuto|segundo|reloj|clima\nestación|tren|andén|primavera|verano|otoño|invierno\ncapital|ciudad|gobierno|dinero|inversión\noperación|cirugía|hospital|cálculo|matemáticas\ncélula|membrana|núcleo|tejido|prisión\nregla|medir|longitud|norma|instrucción\npolo|norte|sur|imán|helado|camiseta\nrama|árbol|hoja|disciplina|especialidad\ncorriente|electricidad|río|flujo|agua|aire\nmasa|peso|harina|pan|multitud\nraíz|planta|árbol|cuadrada|matemáticas|origen\nradio|emisora|antena|círculo|hueso\nclave|contraseña|acceso|solución|música\npila|batería|energía|montón|piscina\ncorte|cortar|tribunal|palacio|interrupción\npartido|deporte|equipo|política|fragmento\nmercado|comprar|vender|precio|comercio\ncampo|tierra|cultivo|estadio|fútbol|área\nmesa|silla|comer|mueble|trabajo\nsilla|sentarse|mueble|asiento\nmano|dedo|brazo|palma|guante\nventilador|aire|aspas|refrigerar|motor\ndisipador|calor|procesador|refrigeración\nfusible|protección|corriente|sobrecarga\ninterruptor|encender|apagar|circuito\ntransformador|voltaje|bobina|tensión\ncable|conductor|cobre|conectar|aislante\nbombilla|luz|electricidad|filamento\npincel|pintura|arte|pelo\nfotografía|cámara|imagen|objetivo\ncámara|foto|vídeo|lente|habitación\nmuelle|resorte|puerto|barco\ncometa|cielo|viento|hilo|astro\nsirena|alarma|sonido|mar|mitología\nratón|clic|ordenador|roedor\ntableta|pantalla|chocolate|dispositivo|pastilla"
@@ -375,6 +478,7 @@ def lookup_forms(w):
 # Flexión de número: solo formas verificadas contra el vocabulario.
 def canonical(w):
     w=norm(w)
+    if is_number(w):return number_key(w)
     if w in VOCAB:return w
     if w.endswith('ces') and w[:-3]+'z' in VOCAB:return w[:-3]+'z'
     if w.endswith('es') and w[:-2] in VOCAB:return w[:-2]
@@ -404,6 +508,7 @@ def evaluate(a,b,raw,threshold,corrections,*,strength=None,context_mode=None):
     if obvious_derivative(a,b):return min(80.0,base),'derivado evidente'
     k=key(canonical(a),canonical(b))
     if k in corrections:return corrections[k],'corrección del administrador'
+    if is_number(a) or is_number(b):return numeric_score(a,b,base,threshold)
     if k in WEAK_CAPS:return min(base,WEAK_CAPS[k]),'contraste de calibración'
     forms_a=lookup_forms(a);forms_b=lookup_forms(b)
     base,context_source=contexto.association(forms_a,forms_b,base,threshold,context_mode)
@@ -431,9 +536,9 @@ def evaluate(a,b,raw,threshold,corrections,*,strength=None,context_mode=None):
         if base>85:base,feature_source=85.,'categoría general · límite de especificidad'
     return base,feature_source
 def valid_word(w):
-    return isinstance(w,str) and 0<len(w)<=50 and re.fullmatch(r'[^\W\d_]+(?:-[^\W\d_]+)*',w,re.UNICODE) is not None
+    return isinstance(w,str) and 0<len(w)<=50 and (is_number(w) or re.fullmatch(r'[^\W\d_]+(?:-[^\W\d_]+)*',w,re.UNICODE) is not None)
 def correction(a,b,value):
-    if not valid_word(a) or not valid_word(b) or same_word(a,b) or obvious_derivative(a,b):raise ValueError('Usa dos palabras diferentes, sin derivados evidentes.')
+    if not valid_word(a) or not valid_word(b) or same_word(a,b) or obvious_derivative(a,b):raise ValueError('Usa dos palabras o números diferentes, sin derivados evidentes.')
     v=float(value)
     if not math.isfinite(v) or not 0<=v<=100:raise ValueError('La puntuación debe estar entre 0 y 100.')
     return key(canonical(a),canonical(b)),round(v,1)

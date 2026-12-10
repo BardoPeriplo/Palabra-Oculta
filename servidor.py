@@ -121,7 +121,7 @@ def act(token,data):
    require(len(set(SEMANTIC_CORRECTIONS)|set(updates))<=1000,'Límite de 1000 correcciones.')
    SEMANTIC_CORRECTIONS.update(updates)
  elif op=='practice':
-  require(teacher or me,'Entra en la sala primero.');require(stage in ('lobby','finish'),'La práctica está disponible antes y después de la partida.');require(S['aiReady'],'El profesor debe cargar la IA.');require(not any(j['owner']==token and j['status']=='pending' for j in PRACTICE.values()),'Espera al resultado anterior.');target=str(data.get('target','')).strip();word=str(data.get('word','')).strip();require(all(0<len(w)<=50 and re.fullmatch(r'[^\W\d_]+(?:-[^\W\d_]+)*',w,re.UNICODE) for w in (target,word)),'Introduce dos palabras válidas.');require(len(PRACTICE)<500,'Se ha alcanzado el límite de pruebas. Borra el historial.');ident=secrets.token_hex(8);PRACTICE[ident]=dict(id=ident,owner=token,target=target,word=word,threshold=S['threshold'],status='pending',created=time.time(),contextMode=(*contexto.snapshot(),lexico.active()))
+  require(teacher or me,'Entra en la sala primero.');require(stage in ('lobby','finish'),'La práctica está disponible antes y después de la partida.');require(S['aiReady'],'El profesor debe cargar la IA.');require(not any(j['owner']==token and j['status']=='pending' for j in PRACTICE.values()),'Espera al resultado anterior.');target=str(data.get('target','')).strip();word=str(data.get('word','')).strip();require(all(semantica.valid_word(w) for w in (target,word)),'Introduce una palabra o un número válido en cada campo.');require(len(PRACTICE)<500,'Se ha alcanzado el límite de pruebas. Borra el historial.');ident=secrets.token_hex(8);PRACTICE[ident]=dict(id=ident,owner=token,target=target,word=word,threshold=S['threshold'],status='pending',created=time.time(),contextMode=(*contexto.snapshot(),lexico.active()))
  elif op in ('practiceScore','practiceError'):
   j=PRACTICE.get(data.get('id'));require(j and j['status']=='pending','Prueba no disponible.');
   if op=='practiceError':j.update(status='error')
@@ -136,7 +136,7 @@ def act(token,data):
  elif op=='select':
   require(own and stage=='select','No es tu turno.');w=data.get('word');require(w in S['choices'],'Palabra no válida.');S['secret']=w;S['used'].append(w);start_phase()
  elif op=='clue':
-  require(own and stage=='clue' and not S['pending'] and time.time()<S['deadline'],'No puedes enviar una pista ahora.');w=str(data.get('word','')).strip();require(len(w)<=50 and re.fullmatch(r'[^\W\d_]+(?:-[^\W\d_]+)*',w,re.UNICODE),'Escribe una sola palabra.');require(not semantica.same_word(w,S['secret']),'No puedes escribir la palabra secreta ni su plural.');require(not semantica.obvious_derivative(w,S['secret']),'No uses diminutivos o derivados demasiado evidentes.');require(all(not semantica.same_word(w,c['word']) for c in S['history']),'Pista repetida o variante de una anterior.');S['pending']=dict(id=secrets.token_hex(8),word=w)
+  require(own and stage=='clue' and not S['pending'] and time.time()<S['deadline'],'No puedes enviar una pista ahora.');w=str(data.get('word','')).strip();require(semantica.valid_word(w),'Escribe una sola palabra o un número.');require(not semantica.same_word(w,S['secret']),'No puedes escribir la palabra secreta ni su plural.');require(not semantica.obvious_derivative(w,S['secret']),'No uses diminutivos o derivados demasiado evidentes.');require(all(not semantica.same_word(w,c['word']) for c in S['history']),'Pista repetida o variante de una anterior.');S['pending']=dict(id=secrets.token_hex(8),word=w)
  elif op=='score':
   p=S['pending'];require(stage=='clue' and p and p['id']==data.get('id'),'Pista ya procesada.');raw=None;source='manual'
   if S['mode']=='ai':
@@ -147,7 +147,7 @@ def act(token,data):
   elif time.time()>=S['deadline'] or sum(c['phase']==S['phase'] for c in S['history'])>=S['maxClues']:guess(False)
  elif op=='answer':
   require(me and not own and stage=='guess' and token not in S['answers'],'No puedes responder ahora.')
-  w=str(data.get('word','')).strip()[:80];require(bool(w),'Escribe una respuesta.')
+  w=str(data.get('word','')).strip();require(semantica.valid_word(w),'Escribe una palabra o un número válido.')
   require(not previous_attempt(w),'Esa palabra ya se ha probado. Elige otra; conservas tu intento.')
   correct=semantica.same_word(w,S['secret'])
   S['answers'][token]=w
